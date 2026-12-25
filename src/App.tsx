@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Minimize } from 'lucide-react';
 import {
   DiagramDocument,
   DiagramNode,
@@ -20,6 +21,8 @@ import {
   updateNodeLabelInSource,
   updatePropertyInSource,
   upsertNoteInSource,
+  validateMindmapJsonNode,
+  validateMindmapSource,
 } from './parser/mindinoParser';
 import { computeDiagramLayout } from './layout/layoutEngine';
 import { BUILT_IN_DIAGRAMS, NEW_DIAGRAM_TEMPLATE } from './data/presets';
@@ -35,6 +38,7 @@ import { DiagramCanvas } from './components/DiagramCanvas';
 import { NodeInspector } from './components/NodeInspector';
 import { OutlineView } from './components/OutlineView';
 import { AboutModal, LibraryModal, SearchModal, SyntaxGuideModal } from './components/Modals';
+import { useFullscreen } from './hooks/useFullscreen';
 
 const STORAGE_DOCS_KEY = 'mindino.documents.v1';
 const STORAGE_ACTIVE_ID_KEY = 'mindino.activeDocId.v1';
@@ -84,9 +88,7 @@ export default function App() {
 
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(activeDoc.defaultLayout);
-  const [showEditor, setShowEditor] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  const [showEditor, setShowEditor] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
   const [quickCardOpen, setQuickCardOpen] = useState(false);
   const [editorWidth, setEditorWidth] = useState(336);
@@ -108,9 +110,9 @@ export default function App() {
   // Parse active diagram source into AST
   const parsed = useMemo(() => parseMindino(activeDoc.source), [activeDoc.source]);
 
-  // Progressive disclosure state (collapsed branch node IDs)
+  // Progressive disclosure state (collapsed to overview — top-level branches — by default)
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() =>
-    getDefaultCollapsedIds(parseMindino(activeDoc.source), activeDoc.defaultExpandDepth)
+    getDefaultCollapsedIds(parseMindino(activeDoc.source), 1)
   );
 
   // Selected node (defaults to Example 1 on initial Social Influence map so details shine immediately)
@@ -149,6 +151,13 @@ export default function App() {
   const [focusedRootId, setFocusedRootId] = useState<string | null>(null);
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [centerRequest, setCenterRequest] = useState<{ nodeId: string; seq: number } | null>(null);
+
+  // Fullscreen mode (native Fullscreen API + graceful in-app immersive fallback)
+  const handleFullscreenChange = useCallback(() => {
+    window.setTimeout(() => setFitRequestKey((k) => k + 1), 80);
+  }, []);
+  const { isFullscreen, isPseudoFullscreen, exitFullscreen, toggleFullscreen } =
+    useFullscreen(handleFullscreenChange);
 
   // Sync theme class on <html>
   useEffect(() => {
@@ -236,7 +245,7 @@ export default function App() {
       setActiveDocId(target.id);
       setLayoutMode(target.defaultLayout);
       setFocusedRootId(null);
-      setCollapsedIds(getDefaultCollapsedIds(targetParsed, target.defaultExpandDepth));
+      setCollapsedIds(getDefaultCollapsedIds(targetParsed, 1));
       setSelectedNodeId(targetId);
       resetNavHistory(targetId);
       setFitRequestKey((k) => k + 1);
@@ -297,7 +306,7 @@ export default function App() {
           const fallbackId = fallbackParsed.root?.id ?? null;
           setActiveDocId(fallback.id);
           setFocusedRootId(null);
-          setCollapsedIds(getDefaultCollapsedIds(fallbackParsed, fallback.defaultExpandDepth));
+          setCollapsedIds(getDefaultCollapsedIds(fallbackParsed, 1));
           setSelectedNodeId(fallbackId);
           resetNavHistory(fallbackId);
           setFitRequestKey((k) => k + 1);
@@ -310,27 +319,74 @@ export default function App() {
   );
 
   const handleImportFile = useCallback(
-    async (file: File) => {
+    async (file: File): Promise<{ ok: boolean; error?: string }> => {
+      const fail = (error: string) => {
+        notify(error);
+        return { ok: false, error };
+      };
+
+      const lowerName = file.name.toLowerCase();
+      if (!/\.(mmd|txt|md|json)$/i.test(lowerName)) {
+        return fail('Unsupported file type. Import a .mmd, .txt, .md, or Mindino .json file.');
+      }
+
+      if (file.size === 0) {
+        return fail('This file is empty. Please choose a valid mindmap file.');
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        return fail('File is too large (max 2 MB). Please import a smaller mindmap file.');
+      }
+
       try {
         const text = await file.text();
-        let source = text;
+        if (!text.trim()) {
+          return fail('This file is empty. Please choose a valid mindmap file.');
+        }
+        if (text.includes('\u0000')) {
+          return fail('Unsupported binary file. Only text mindmap files can be imported.');
+        }
+
+        let source = '';
         let title = file.name.replace(/\.(mmd|txt|md|json)$/i, '') || 'Imported Diagram';
         let importedLayout: LayoutMode = 'mindmap';
 
-        if (file.name.toLowerCase().endsWith('.json')) {
-          const json = JSON.parse(text);
-          if (json?.title) title = String(json.title);
-          if (
-            json?.defaultLayout === 'mindmap' ||
-            json?.defaultLayout === 'tree' ||
-            json?.defaultLayout === 'topdown' ||
-            json?.defaultLayout === 'outline'
-          ) {
-            importedLayout = json.defaultLayout;
+        if (lowerName.endsWith('.json')) {
+          let json: unknown;
+          try {
+            json = JSON.parse(text);
+          } catch {
+            return fail('Invalid JSON file. Could not parse JSON contents.');
           }
-          if (typeof json?.source === 'string') {
-            source = normalizeImportedMermaid(json.source);
-          } else if (json?.root?.label) {
+
+          if (!json || typeof json !== 'object' || Array.isArray(json)) {
+            return fail('Invalid Mindino JSON: expected a diagram object with "source" or "root".');
+          }
+
+          const record = json as Record<string, unknown>;
+          if (record.format !== undefined && record.format !== 'mindino-ast-v1') {
+            return fail('Unsupported JSON format. Only Mindino mindmap exports can be imported.');
+          }
+
+          if (typeof record.title === 'string' && record.title.trim()) {
+            title = record.title.trim();
+          }
+
+          if (
+            record.defaultLayout === 'mindmap' ||
+            record.defaultLayout === 'tree' ||
+            record.defaultLayout === 'topdown' ||
+            record.defaultLayout === 'outline'
+          ) {
+            importedLayout = record.defaultLayout;
+          }
+
+          if (typeof record.source === 'string') {
+            source = normalizeImportedMermaid(record.source);
+          } else if (record.root !== undefined) {
+            const nodeErr = validateMindmapJsonNode(record.root);
+            if (nodeErr) return fail(nodeErr);
+
             const rebuild = (node: DiagramNode, depth: number): string => {
               const indent = '  '.repeat(depth + 1);
               const token = formatNodeWithShape(
@@ -339,10 +395,10 @@ export default function App() {
                 depth === 0
               );
               const lines = [`${indent}${token}`];
-              for (const n of node.notes ?? []) {
+              for (const n of Array.isArray(node.notes) ? node.notes : []) {
                 if (n?.text) lines.push(`${indent}  > ${String(n.text).trim()}`);
               }
-              for (const p of node.properties ?? []) {
+              for (const p of Array.isArray(node.properties) ? node.properties : []) {
                 if (p?.key) {
                   lines.push(`${indent}  @${String(p.key).trim()}: ${String(p.value ?? '').trim()}`);
                 }
@@ -350,17 +406,24 @@ export default function App() {
               if (Array.isArray(node.tags) && node.tags.length > 0) {
                 lines.push(`${indent}  ${node.tags.map((t) => `#${String(t).trim()}`).join(' ')}`);
               }
-              for (const c of node.children ?? []) {
+              for (const c of Array.isArray(node.children) ? node.children : []) {
                 lines.push(rebuild(c, depth + 1));
               }
               return lines.join('\n');
             };
-            source = `mindmap\n${rebuild(json.root, 0)}`;
+            source = `mindmap\n${rebuild(record.root as DiagramNode, 0)}`;
+          } else {
+            return fail('Invalid Mindino JSON: missing mindmap "source" or "root" field.');
           }
         } else {
           // Unwrap Mermaid-safe `%% >`, `%% @Key: Value`, and `%% #tag` lines cleanly
           // so node details stay attached as metadata instead of turning into child blocks.
           source = normalizeImportedMermaid(text);
+        }
+
+        const validation = validateMindmapSource(source);
+        if (!validation.ok) {
+          return fail(validation.error);
         }
 
         const id = `doc-${Date.now()}`;
@@ -374,20 +437,21 @@ export default function App() {
           defaultExpandDepth: 2,
           updatedAt: Date.now(),
         };
-        const importedParsed = parseMindino(source);
+        const importedParsed = validation.parsed;
         const importedRootId = importedParsed.root?.id ?? null;
         setDocuments((prev) => [imported, ...prev]);
         setActiveDocId(id);
         setLayoutMode(importedLayout);
         setFocusedRootId(null);
         setQuickCardOpen(false);
-        setCollapsedIds(getDefaultCollapsedIds(importedParsed, 2));
+        setCollapsedIds(getDefaultCollapsedIds(importedParsed, 1));
         setSelectedNodeId(importedRootId);
         resetNavHistory(importedRootId);
         setFitRequestKey((k) => k + 1);
         notify(`Imported "${title}"`);
+        return { ok: true };
       } catch {
-        notify('Could not read file. Use a .mmd, .txt, or Mindino .json file.');
+        return fail('Could not read file. Use a valid mindmap (.mmd, .txt, .md) or Mindino .json file.');
       }
     },
     [notify, resetNavHistory]
@@ -455,6 +519,10 @@ export default function App() {
     handleSelectNode(targetId, true, false);
   }, [forwardTargetIndex, navHistory.stack, handleSelectNode]);
 
+  const isOverlayViewport = () =>
+    typeof window !== 'undefined' &&
+    (window.innerWidth < 768 || (window.innerWidth > window.innerHeight && window.innerHeight <= 500));
+
   // Double-click (or explicit "Open sidebar" button) opens the full editable sidebar
   const handleOpenSidebarForNode = useCallback(
     (nodeId: string) => {
@@ -462,7 +530,7 @@ export default function App() {
       pushNavHistory(nodeId);
       setQuickCardOpen(false);
       setShowInspector(true);
-      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      if (isOverlayViewport()) {
         setShowEditor(false);
       }
     },
@@ -472,7 +540,7 @@ export default function App() {
   const handleToggleEditor = useCallback(() => {
     setShowEditor((prev) => {
       const next = !prev;
-      if (next && typeof window !== 'undefined' && window.innerWidth < 768) {
+      if (next && isOverlayViewport()) {
         setShowInspector(false);
         setQuickCardOpen(false);
       }
@@ -485,7 +553,7 @@ export default function App() {
       const next = !prev;
       if (next) {
         setQuickCardOpen(false);
-        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        if (isOverlayViewport()) {
           setShowEditor(false);
         }
       }
@@ -685,6 +753,7 @@ export default function App() {
         else if (aboutOpen) setAboutOpen(false);
         else if (quickCardOpen) setQuickCardOpen(false);
         else if (focusedRootId) handleFocusBranch(null);
+        else if (isPseudoFullscreen) void exitFullscreen();
         return;
       }
 
@@ -693,6 +762,9 @@ export default function App() {
       if (e.key === '/') {
         e.preventDefault();
         setSearchOpen(true);
+      } else if (e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        void toggleFullscreen();
       } else if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setFitRequestKey((k) => k + 1);
@@ -734,6 +806,9 @@ export default function App() {
     aboutOpen,
     quickCardOpen,
     focusedRootId,
+    isPseudoFullscreen,
+    exitFullscreen,
+    toggleFullscreen,
     selectedNode,
     parsed.nodesById,
     handleFocusBranch,
@@ -771,25 +846,29 @@ export default function App() {
 
   return (
     <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
-      <TopBar
-        title={activeDoc.title}
-        onRenameTitle={handleRenameDocument}
-        layoutMode={layoutMode}
-        onChangeLayout={handleChangeLayout}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        showEditor={showEditor}
-        onToggleEditor={handleToggleEditor}
-        showInspector={showInspector}
-        onToggleInspector={handleToggleInspector}
-        onOpenLibrary={() => setLibraryOpen(true)}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenAbout={() => setAboutOpen(true)}
-        onExportSvg={handleExportSvg}
-        onExportPng={handleExportPng}
-        onExportMermaid={handleExportMermaid}
-        onExportJson={handleExportJson}
-      />
+      {!isFullscreen && (
+        <TopBar
+          title={activeDoc.title}
+          onRenameTitle={handleRenameDocument}
+          layoutMode={layoutMode}
+          onChangeLayout={handleChangeLayout}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={() => void toggleFullscreen()}
+          showEditor={showEditor}
+          onToggleEditor={handleToggleEditor}
+          showInspector={showInspector}
+          onToggleInspector={handleToggleInspector}
+          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenAbout={() => setAboutOpen(true)}
+          onExportSvg={handleExportSvg}
+          onExportPng={handleExportPng}
+          onExportMermaid={handleExportMermaid}
+          onExportJson={handleExportJson}
+        />
+      )}
 
       {/* Main 3-Pane Resizable Workspace */}
       <main className="flex-1 min-h-0 flex relative overflow-hidden">
@@ -798,7 +877,7 @@ export default function App() {
           <>
             <div
               style={{ width: editorWidth }}
-              className="hidden md:block h-full shrink-0 overflow-hidden"
+              className="hidden md:block landscape-short:hidden h-full shrink-0 overflow-hidden"
             >
               <SyntaxEditor
                 value={activeDoc.source}
@@ -811,8 +890,8 @@ export default function App() {
               />
             </div>
 
-            {/* Mobile drawer overlay for editor */}
-            <div className="md:hidden fixed inset-x-0 bottom-0 top-[96px] z-40">
+            {/* Mobile & short-landscape slide-over drawer for editor */}
+            <div className="md:hidden landscape-short:block absolute inset-y-0 start-0 w-full landscape-short:w-[min(360px,82vw)] landscape-short:max-w-full z-40 shadow-2xl ps-[env(safe-area-inset-left)] bg-[var(--surface-panel)]">
               <SyntaxEditor
                 value={activeDoc.source}
                 onChange={updateActiveSource}
@@ -830,7 +909,7 @@ export default function App() {
               aria-orientation="vertical"
               aria-label="Resize syntax editor"
               onPointerDown={(e) => startResize('editor', e)}
-              className="hidden md:block w-[5px] -ml-[2px] -mr-[3px] z-20 cursor-col-resize hover:bg-blue-500/35 active:bg-blue-500/60 transition-colors shrink-0"
+              className="hidden md:block landscape-short:hidden w-[5px] -ml-[2px] -mr-[3px] z-20 cursor-col-resize hover:bg-blue-500/35 active:bg-blue-500/60 transition-colors shrink-0"
             />
           </>
         )}
@@ -875,6 +954,20 @@ export default function App() {
               onNavigateForward={handleNavigateForward}
             />
           )}
+
+          {/* Floating Exit Fullscreen button inside canvas so drawers never get covered */}
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => void exitFullscreen()}
+              aria-label="Exit fullscreen"
+              title="Exit fullscreen (Esc or Shift+F)"
+              className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] landscape-short:top-2 end-[max(0.75rem,env(safe-area-inset-right))] z-20 flex items-center gap-1.5 px-2.5 py-1.5 landscape-short:py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <Minimize className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Exit fullscreen</span>
+            </button>
+          )}
         </section>
 
         {/* Right Pane: Structured Node Inspector */}
@@ -885,12 +978,12 @@ export default function App() {
               aria-orientation="vertical"
               aria-label="Resize details panel"
               onPointerDown={(e) => startResize('inspector', e)}
-              className="hidden md:block w-[5px] -ml-[3px] -mr-[2px] z-20 cursor-col-resize hover:bg-blue-500/35 active:bg-blue-500/60 transition-colors shrink-0"
+              className="hidden md:block landscape-short:hidden w-[5px] -ml-[3px] -mr-[2px] z-20 cursor-col-resize hover:bg-blue-500/35 active:bg-blue-500/60 transition-colors shrink-0"
             />
 
             <div
               style={{ width: inspectorWidth }}
-              className="hidden md:block h-full shrink-0 overflow-hidden"
+              className="hidden md:block landscape-short:hidden h-full shrink-0 overflow-hidden"
             >
               <NodeInspector
                 parsed={parsed}
@@ -912,8 +1005,8 @@ export default function App() {
               />
             </div>
 
-            {/* Mobile overlay inspector */}
-            <div className="md:hidden fixed inset-x-0 bottom-0 top-[96px] z-30">
+            {/* Mobile & short-landscape slide-over inspector */}
+            <div className="md:hidden landscape-short:block absolute inset-y-0 end-0 w-full landscape-short:w-[min(360px,82vw)] landscape-short:max-w-full z-30 shadow-2xl pe-[env(safe-area-inset-right)] bg-[var(--surface-panel)]">
               <NodeInspector
                 parsed={parsed}
                 selectedNode={selectedNode}
@@ -969,7 +1062,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg pointer-events-none"
+          className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] landscape-short:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg pointer-events-none max-w-[calc(100vw-2rem)] text-center"
         >
           {toast}
         </div>

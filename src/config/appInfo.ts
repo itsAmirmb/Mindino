@@ -19,6 +19,35 @@ export interface ReleaseEntry {
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-25',
+    summary:
+      'Fullscreen viewing mode, landscape phone layout refinements, stricter mind map import checks, and cleaner initial canvas defaults.',
+    sections: [
+      {
+        label: 'Added',
+        items: [
+          'Fullscreen mode button (Shift+F) with native browser fullscreen and an automatic in-app fallback for restricted browsers.',
+          'Dedicated landscape phone responsiveness with compact toolbars, safe-area inset handling, side-docked Quick-Look card, and slide-over drawers.',
+          'Strict import validation rejecting non-mindmap files, other Mermaid diagram types, HTML/XML, binary, oversized, or invalid JSON files.',
+        ],
+      },
+      {
+        label: 'Changed',
+        items: [
+          'Diagrams now open collapsed to overview (Level 1) with the syntax editor hidden by default for an uncluttered canvas.',
+          'Modals and export menus adapt cleanly to short landscape screens using dynamic viewport heights.',
+        ],
+      },
+      {
+        label: 'Fixed',
+        items: [
+          'Handled leading YAML frontmatter cleanly before the mindmap header during parsing and import.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-25',
     summary:
@@ -139,9 +168,9 @@ export const APP_INFO = {
   changelogUrl: `${safeGithubUrl}/blob/main/CHANGELOG.md`,
   releasesUrl: `${safeGithubUrl}/releases`,
   highlights: [
+    'Fullscreen viewing mode with landscape phone ergonomics and safe-area support',
     'Automatic RTL text support with Vazirmatn typography and Unicode #tags',
     'Quick-look overview card with Back and Forward exploration history',
-    'Four synchronized views: Mind Map, Tree, Hierarchy, and Outline',
-    'Lossless SVG, 2x PNG, Mermaid (.mmd), and AST (.json) export & import',
+    'Strict mind map import validation and lossless SVG, PNG, Mermaid, and JSON exports',
   ],
 } as const;

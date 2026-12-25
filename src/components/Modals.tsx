@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Copy,
   ExternalLink,
   FileUp,
@@ -81,7 +82,7 @@ export function SearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-slate-950/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12dvh] landscape-short:pt-[max(0.75rem,env(safe-area-inset-top))] ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-950/35 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -128,7 +129,7 @@ export function SearchModal({
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto py-1.5">
+        <div className="max-h-80 landscape-short:max-h-[calc(100dvh-5.5rem)] overflow-y-auto py-1.5">
           {normalizedResults.length === 0 ? (
             <div className="py-10 text-center text-xs text-[var(--ink-muted)]">
               No matching nodes found for &ldquo;{query}&rdquo;.
@@ -196,7 +197,7 @@ interface LibraryModalProps {
   onCreateDocument: () => void;
   onDuplicateDocument: (doc: DiagramDocument) => void;
   onDeleteDocument: (id: string) => void;
-  onImportFile: (file: File) => void;
+  onImportFile: (file: File) => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
 }
 
@@ -212,12 +213,17 @@ export function LibraryModal({
   onClose,
 }: LibraryModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setImportError(null);
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-950/35 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -226,7 +232,7 @@ export function LibraryModal({
         role="dialog"
         aria-modal="true"
         aria-label="Diagram library"
-        className="w-full max-w-2xl rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+        className="w-full max-w-2xl rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[82dvh] landscape-short:max-h-[92dvh]"
       >
         <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-4">
           <div>
@@ -243,12 +249,16 @@ export function LibraryModal({
               type="file"
               accept=".mmd,.txt,.md,.json"
               className="hidden"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const file = e.target.files?.[0];
-                if (file) {
-                  onImportFile(file);
-                  e.target.value = '';
+                e.target.value = '';
+                if (!file) return;
+                setImportError(null);
+                const result = await onImportFile(file);
+                if (result.ok) {
                   onClose();
+                } else {
+                  setImportError(result.error ?? 'Invalid mindmap file.');
                 }
               }}
             />
@@ -281,6 +291,26 @@ export function LibraryModal({
             </button>
           </div>
         </div>
+
+        {importError && (
+          <div
+            role="alert"
+            className="mx-5 mt-3.5 px-3 py-2.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/35 text-xs text-rose-700 dark:text-rose-300 flex items-start justify-between gap-2.5 shrink-0"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="leading-snug">{importError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImportError(null)}
+              aria-label="Dismiss import error"
+              className="p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-900/40 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {documents.map((doc) => {
@@ -400,7 +430,7 @@ export function SyntaxGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-950/35 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -409,7 +439,7 @@ export function SyntaxGuideModal({
         role="dialog"
         aria-modal="true"
         aria-label="Mindino syntax guide"
-        className="w-full max-w-xl rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+        className="w-full max-w-xl rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[82dvh] landscape-short:max-h-[92dvh]"
       >
         <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
           <div>
@@ -491,6 +521,8 @@ export function SyntaxGuideModal({
               <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Cmd/Ctrl + K or /</span>
               <span>Fit diagram to view</span>
               <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">F</span>
+              <span>Toggle fullscreen</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Shift + F</span>
               <span>Expand / collapse selected</span>
               <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Space</span>
               <span>Navigate hierarchy</span>
@@ -518,7 +550,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center ps-[max(1rem,env(safe-area-inset-left))] pe-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-950/35 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -527,7 +559,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label="About Mindino"
-        className="w-full max-w-lg rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
+        className="w-full max-w-lg rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[86dvh] landscape-short:max-h-[92dvh]"
       >
         {/* Header */}
         <div className="px-5 pt-5 pb-3 border-b border-[var(--border-hairline)] shrink-0">

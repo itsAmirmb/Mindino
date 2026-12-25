@@ -490,7 +490,7 @@ export function DiagramCanvas({
       {focusedRootId && focusBreadcrumbs.length > 0 && (
         <div
           data-canvas-ui="true"
-          className="absolute top-3 start-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-xs max-w-[calc(100%-24px)] overflow-x-auto"
+          className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] start-[max(0.75rem,env(safe-area-inset-left))] flex items-center gap-1.5 px-2.5 py-1.5 landscape-short:py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-xs max-w-[calc(100%-5rem)] overflow-x-auto"
         >
           <Focus className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           {focusBreadcrumbs.map((crumb, idx) => (
@@ -530,15 +530,15 @@ export function DiagramCanvas({
       {!focusedRootId && layout.nodes.length > 0 && (
         <div
           data-canvas-ui="true"
-          className="absolute top-3 start-3 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--surface-panel)]/85 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
+          className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] start-[max(0.75rem,env(safe-area-inset-left))] landscape-short:top-2 flex items-center gap-2 px-2.5 py-1 landscape-short:py-0.5 rounded-md bg-[var(--surface-panel)]/85 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
         >
           <span>{layout.nodes.length} shown</span>
           <span aria-hidden="true">·</span>
           <span>{parsed.totalNodes} total</span>
-          <span aria-hidden="true" className="hidden md:inline">
+          <span aria-hidden="true" className="hidden md:inline landscape-short:hidden">
             ·
           </span>
-          <span className="hidden md:inline">Click for overview · Double-click for sidebar</span>
+          <span className="hidden md:inline landscape-short:hidden">Click for overview · Double-click for sidebar</span>
         </div>
       )}
 
@@ -577,7 +577,7 @@ export function DiagramCanvas({
       <div
         data-canvas-ui="true"
         dir="ltr"
-        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-3 rtl:sm:left-auto rtl:sm:right-3 z-20 flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl sm:rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/96 backdrop-blur-md shadow-md max-w-[calc(100%-16px)] overflow-x-auto"
+        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] landscape-short:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-[max(0.75rem,env(safe-area-inset-left))] rtl:sm:left-auto rtl:sm:right-[max(0.75rem,env(safe-area-inset-right))] z-20 flex items-center gap-0.5 sm:gap-1 p-1 landscape-short:p-0.5 rounded-xl sm:rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/96 backdrop-blur-md shadow-md max-w-[calc(100%-16px-env(safe-area-inset-left)-env(safe-area-inset-right))] overflow-x-auto"
       >
         <button
           type="button"
@@ -656,10 +656,10 @@ export function DiagramCanvas({
         </button>
       </div>
 
-      {/* Bottom-End Minimap (SVG coordinate mapping kept LTR) */}
+      {/* Bottom-End Minimap (auto-hidden on short landscape phones to preserve vertical canvas room) */}
       <div
         data-canvas-ui="true"
-        className="absolute bottom-3 end-3 hidden sm:flex flex-col items-end gap-1.5"
+        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] end-[max(0.75rem,env(safe-area-inset-right))] hidden sm:flex landscape-short:hidden flex-col items-end gap-1.5"
       >
         {showMinimap && minimapData && (
           <div dir="ltr" className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm p-1.5 overflow-hidden">

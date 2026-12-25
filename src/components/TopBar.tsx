@@ -9,6 +9,8 @@ import {
   Image as ImageIcon,
   Info,
   ListTree,
+  Maximize,
+  Minimize,
   Moon,
   Network,
   PanelRight,
@@ -28,6 +30,8 @@ interface TopBarProps {
   onChangeLayout: (mode: LayoutMode) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   showEditor: boolean;
   onToggleEditor: () => void;
   showInspector: boolean;
@@ -55,6 +59,8 @@ export function TopBar({
   onChangeLayout,
   theme,
   onToggleTheme,
+  isFullscreen,
+  onToggleFullscreen,
   showEditor,
   onToggleEditor,
   showInspector,
@@ -106,8 +112,8 @@ export function TopBar({
   };
 
   return (
-    <div className="shrink-0 z-30 bg-[var(--surface-panel)]">
-      <header className="h-14 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)]">
+    <div className="shrink-0 z-30 bg-[var(--surface-panel)] pt-[env(safe-area-inset-top)]">
+      <header className="h-14 landscape-short:h-11 ps-[max(0.75rem,env(safe-area-inset-left))] pe-[max(0.75rem,env(safe-area-inset-right))] sm:ps-[max(1rem,env(safe-area-inset-left))] sm:pe-[max(1rem,env(safe-area-inset-right))] flex items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)]">
         {/* Zone 1: Brand + active diagram selector */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 select-none">
@@ -253,8 +259,19 @@ export function TopBar({
 
         <button
           type="button"
+          onClick={onToggleFullscreen}
+          aria-pressed={isFullscreen}
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          title={isFullscreen ? 'Exit fullscreen (Esc or Shift+F)' : 'Enter fullscreen (Shift+F)'}
+          className="p-2 landscape-short:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+        </button>
+
+        <button
+          type="button"
           onClick={onToggleTheme}
-          className="p-2 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="p-2 landscape-short:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
           title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
         >
@@ -264,7 +281,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenAbout}
-          className="hidden sm:flex p-2 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="hidden sm:flex landscape-short:hidden lg:landscape-short:flex p-2 landscape-short:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           aria-label={`About Mindino v${APP_INFO.version}`}
           title={`About Mindino (v${APP_INFO.version})`}
         >
@@ -276,7 +293,7 @@ export function TopBar({
             type="button"
             onClick={() => setExportOpen((v) => !v)}
             aria-label="Export diagram"
-            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-md text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="flex items-center gap-1.5 p-2 landscape-short:p-1.5 sm:px-3 sm:py-1.5 landscape-short:sm:px-2.5 landscape-short:sm:py-1 rounded-md text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span className="hidden sm:inline">Export</span>
@@ -285,7 +302,7 @@ export function TopBar({
           {exportOpen && (
             <div
               role="menu"
-              className="absolute end-0 mt-2 w-60 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-lg py-1.5 z-50"
+              className="absolute end-0 mt-2 w-60 max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-lg py-1.5 z-50"
             >
               <button
                 type="button"
@@ -375,7 +392,7 @@ export function TopBar({
       {/* Compact mobile layout switcher strip (keeps Mind Map / Tree / Hierarchy / Outline accessible on phones) */}
       <nav
         aria-label="Diagram layout mode"
-        className="md:hidden h-10 px-2 flex items-center gap-1 border-b border-[var(--border-hairline)] overflow-x-auto bg-[var(--surface-panel)]"
+        className="md:hidden h-10 landscape-short:h-8 ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] flex items-center gap-1 border-b border-[var(--border-hairline)] overflow-x-auto bg-[var(--surface-panel)]"
       >
         {LAYOUT_OPTIONS.map((opt) => {
           const Icon = opt.icon;

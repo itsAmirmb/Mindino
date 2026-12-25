@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- **Fullscreen viewing mode** (`useFullscreen`) with a toolbar button and `Shift+F` shortcut, using the standard Fullscreen API (with WebKit prefix support) and a graceful in-app immersive fallback with a floating Exit button.
+- **Landscape phone responsiveness** using a dedicated `landscape-short` (`orientation: landscape` and `max-height: 500px`) breakpoint, horizontal/vertical safe-area insets (`env(safe-area-inset-*)`), compact headers and zoom bars, auto-hidden minimap, side-docked Quick-Look card, and slide-over editor/inspector drawers.
+- **Strict import validation guard** (`validateMindmapSource` and `validateMindmapJsonNode`) rejecting empty, binary, oversized (> 2 MB), unsupported extension, HTML/XML, non-mindmap Mermaid diagram types, plain text without a `mindmap` header, malformed JSON, and syntax-broken or nodeless diagrams with a dismissible inline error alert.
+
+### Changed
+- **Cleaner initial workspace defaults**: diagrams now open collapsed to overview (`depth = 1`) and the syntax editor starts hidden by default across all viewports.
+- Replaced hardcoded mobile drawer top offsets with container-relative `absolute inset-0` overlays inside `<main>`, and updated modals/menus to use `dvh` sizing for short landscape screens.
+
+### Fixed
+- Skipped optional leading YAML frontmatter (`--- ... ---`) in `parseMindino` so valid Mermaid mind maps with frontmatter parse and import properly.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
@@ -73,7 +87,8 @@ Initial release of **Mindino**.
 - **Workspace utilities**: quick search (`Cmd/Ctrl + K` or `/`), keyboard hierarchy navigation, four starter research diagrams (including *Social Influence Analysis*, *Transformer Architecture*, *Distributed Systems*, and *Research Workflow*), local diagram library saved in `localStorage`, and light/dark theme toggle.
 - **Export options**: SVG vector, 2x PNG raster, plain Mermaid (`.mmd`), Mermaid with details (`.mmd`), and structured AST (`.json`).
 
-[Unreleased]: https://github.com/itsAmirmb/Mindino/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/itsAmirmb/Mindino/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/itsAmirmb/Mindino/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/itsAmirmb/Mindino/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/itsAmirmb/Mindino/compare/v0.2.2...v1.0.0
 [0.2.2]: https://github.com/itsAmirmb/Mindino/compare/v0.2.1...v0.2.2

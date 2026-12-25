@@ -106,10 +106,11 @@ export function NodeQuickCard({
   const childGroups = useMemo(() => analyzeChildGroups(node), [node]);
   const hasChildren = node.children.length > 0;
   const isCompactViewport = containerSize.width < 640;
+  const isLandscapeShort = containerSize.width >= 560 && containerSize.height <= 460;
 
   // Smart desktop positioning anchored beside the clicked node, clamped inside viewport
   const desktopStyle = useMemo<React.CSSProperties | undefined>(() => {
-    if (isCompactViewport || !anchorRect) return undefined;
+    if (isCompactViewport || isLandscapeShort || !anchorRect) return undefined;
     const cardW = 340;
     const estH = 320;
     const gap = 16;
@@ -136,12 +137,12 @@ export function NodeQuickCard({
       top,
       maxHeight: Math.max(220, containerSize.height - top - margin - 48),
     };
-  }, [anchorRect, containerSize.width, containerSize.height, isCompactViewport]);
+  }, [anchorRect, containerSize.width, containerSize.height, isCompactViewport, isLandscapeShort]);
 
   const cardInner = (
     <>
-      {/* Subtle mobile sheet grab handle */}
-      <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
+      {/* Subtle mobile sheet grab handle (portrait phones only) */}
+      <div className="sm:hidden landscape-short:hidden flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
         <span className="w-9 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
       </div>
 
@@ -357,6 +358,20 @@ export function NodeQuickCard({
     </>
   );
 
+  // Landscape phone: docked trailing side sheet so canvas stays visible beside details
+  if (isLandscapeShort) {
+    return (
+      <div
+        data-canvas-ui="true"
+        role="dialog"
+        aria-label={`Overview for ${node.label}`}
+        className="absolute end-[max(0.5rem,env(safe-area-inset-right))] top-[calc(0.5rem+env(safe-area-inset-top))] bottom-[calc(0.5rem+env(safe-area-inset-bottom))] w-[min(310px,46vw)] z-30 flex flex-col rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)]/98 backdrop-blur-md shadow-2xl overflow-hidden"
+      >
+        {cardInner}
+      </div>
+    );
+  }
+
   // Mobile bottom sheet positioned cleanly above the always-visible zoom/expand bar
   if (isCompactViewport) {
     return (
@@ -364,7 +379,7 @@ export function NodeQuickCard({
         data-canvas-ui="true"
         role="dialog"
         aria-label={`Overview for ${node.label}`}
-        className="absolute inset-x-2 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[50vh] flex flex-col rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)]/98 backdrop-blur-md shadow-2xl overflow-hidden"
+        className="absolute inset-x-[max(0.5rem,env(safe-area-inset-left))] bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[50dvh] flex flex-col rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)]/98 backdrop-blur-md shadow-2xl overflow-hidden"
       >
         {cardInner}
       </div>

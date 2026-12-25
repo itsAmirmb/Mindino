@@ -249,8 +249,17 @@ export function parseMindino(source: string): ParsedDiagram {
 
   let root: DiagramNode | null = null;
   const virtualRoots: DiagramNode[] = [];
+  let startLine = 0;
 
-  for (let i = 0; i < lines.length; i++) {
+  // Skip optional Mermaid YAML frontmatter (`--- ... ---`) at the top of the file
+  if (lines[0]?.trim() === '---') {
+    const endFm = lines.findIndex((l, idx) => idx > 0 && l.trim() === '---');
+    if (endFm !== -1) {
+      startLine = endFm + 1;
+    }
+  }
+
+  for (let i = startLine; i < lines.length; i++) {
     const rawLine = lines[i];
     const lineNum = i + 1;
     const trimmed = rawLine.trim();
@@ -778,3 +787,120 @@ export function getDefaultCollapsedIds(parsed: ParsedDiagram, expandDepth: numbe
   }
   return collapsed;
 }
+
+const OTHER_MERMAID_TYPES_REGEX =
+  /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|gitGraph|journey|requirementDiagram|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment|sankey-beta|xychart-beta|block-beta|quadrantChart|timeline|zenuml|kanban|architecture-beta|packet-beta)\b/i;
+
+export type ImportValidationResult =
+  | { ok: true; parsed: ParsedDiagram }
+  | { ok: false; error: string };
+
+/**
+ * Strictly validates that imported text/Mermaid/Markdown content is a valid
+ * `mindmap` diagram (rejecting empty files, other Mermaid diagram types,
+ * HTML/XML, arbitrary prose/JSON, and files with no nodes or fatal syntax errors).
+ */
+export function validateMindmapSource(rawSource: string): ImportValidationResult {
+  if (!rawSource || !rawSource.trim()) {
+    return { ok: false, error: 'This file is empty. Please choose a valid mindmap file.' };
+  }
+  if (rawSource.includes('\u0000')) {
+    return { ok: false, error: 'Unsupported binary file. Only text mindmap files can be imported.' };
+  }
+
+  const lines = rawSource.replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+
+  // Skip leading blank lines, comments, and optional Mermaid YAML frontmatter (`--- ... ---`)
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (!trimmed || trimmed.startsWith('%%')) {
+      i += 1;
+      continue;
+    }
+    if (i === 0 && trimmed === '---') {
+      const endFm = lines.findIndex((l, idx) => idx > 0 && l.trim() === '---');
+      if (endFm !== -1) {
+        i = endFm + 1;
+        continue;
+      }
+    }
+    break;
+  }
+
+  const firstContentLine = i < lines.length ? lines[i].trim() : '';
+  if (!firstContentLine) {
+    return { ok: false, error: 'No mindmap content found in this file.' };
+  }
+
+  if (/^(<!doctype\s+html|<html\b|<svg\b|<\?xml\b)/i.test(firstContentLine)) {
+    return { ok: false, error: 'Invalid format: HTML/XML files cannot be imported as a mind map.' };
+  }
+
+  const otherMermaid = firstContentLine.match(OTHER_MERMAID_TYPES_REGEX);
+  if (otherMermaid) {
+    return {
+      ok: false,
+      error: `Unsupported Mermaid diagram type ("${otherMermaid[1]}"). Only "mindmap" diagrams can be imported.`,
+    };
+  }
+
+  if (!/^mindmap\b/i.test(firstContentLine)) {
+    return {
+      ok: false,
+      error: 'Invalid format: file must start with the "mindmap" keyword.',
+    };
+  }
+
+  const parsed = parseMindino(rawSource);
+  if (!parsed.hasMindmapHeader) {
+    return {
+      ok: false,
+      error: 'Invalid format: missing "mindmap" header.',
+    };
+  }
+
+  const fatalError = parsed.diagnostics.find((d) => d.severity === 'error');
+  if (fatalError) {
+    return {
+      ok: false,
+      error: `Syntax error on line ${fatalError.line}: ${fatalError.message}`,
+    };
+  }
+
+  if (!parsed.root || parsed.totalNodes === 0) {
+    return {
+      ok: false,
+      error: 'This mindmap contains no nodes to import.',
+    };
+  }
+
+  return { ok: true, parsed };
+}
+
+/**
+ * Validates the recursive shape of a Mindino AST `root` node when importing `.json`.
+ */
+export function validateMindmapJsonNode(node: unknown, depth = 0): string | null {
+  if (depth > 64) {
+    return 'Invalid Mindino JSON: diagram hierarchy exceeds maximum depth.';
+  }
+  if (!node || typeof node !== 'object' || Array.isArray(node)) {
+    return 'Invalid Mindino JSON: each node must be an object.';
+  }
+  const rec = node as Record<string, unknown>;
+  if (typeof rec.label !== 'string' || !rec.label.trim()) {
+    return 'Invalid Mindino JSON: every node must have a non-empty string "label".';
+  }
+  if (rec.children !== undefined) {
+    if (!Array.isArray(rec.children)) {
+      return 'Invalid Mindino JSON: node "children" must be an array.';
+    }
+    for (const child of rec.children) {
+      const childError = validateMindmapJsonNode(child, depth + 1);
+      if (childError) return childError;
+    }
+  }
+  return null;
+}
+

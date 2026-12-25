@@ -376,7 +376,7 @@ export function SyntaxEditor({
       {diagnostics.length > 0 && (
         <div
           role="status"
-          className="shrink-0 max-h-28 overflow-y-auto px-3 py-2 border-t border-[var(--border-hairline)] bg-amber-50/80 dark:bg-amber-950/30 space-y-1"
+          className="shrink-0 max-h-28 landscape-short:max-h-20 overflow-y-auto px-3 py-2 border-t border-[var(--border-hairline)] bg-amber-50/80 dark:bg-amber-950/30 space-y-1"
         >
           {diagnostics.slice(0, 4).map((d, i) => (
             <div

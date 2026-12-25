@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant landscape-short (@media (orientation: landscape) and (max-height: 500px));
 
 @theme {
   --font-display: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, sans-serif;
@@ -45,9 +46,16 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     font-family: var(--font-sans);
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
   }
 }
 
