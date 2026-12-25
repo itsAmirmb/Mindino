@@ -14,15 +14,34 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
+function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
 export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>) {
   const [transform, setTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
   const transformRef = useRef<ViewTransform>(transform);
   transformRef.current = transform;
   const [isPanning, setIsPanning] = useState(false);
   const [smoothTransition, setSmoothTransition] = useState(false);
-  const panStartRef = useRef<{ clientX: number; clientY: number; x: number; y: number } | null>(
-    null
-  );
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const panStartRef = useRef<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
+  const pinchStartRef = useRef<{
+    dist: number;
+    midX: number;
+    midY: number;
+    scale: number;
+    tx: number;
+    ty: number;
+  } | null>(null);
+  const didDragRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
 
   const animateTo = useCallback((next: ViewTransform) => {
@@ -45,7 +64,7 @@ export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>)
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
 
-      const padding = 40;
+      const padding = rect.width < 640 ? 20 : 40;
       const availW = Math.max(120, rect.width - padding * 2);
       const availH = Math.max(120, rect.height - padding * 2);
       const scaleX = availW / bounds.width;
@@ -129,44 +148,117 @@ export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>)
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      // Only start canvas pan on primary mouse button or touch on empty canvas surface
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       const target = e.target as HTMLElement;
-      if (target.closest('[data-node-interactive="true"]') || target.closest('[data-canvas-ui="true"]')) {
+      if (target.closest('[data-canvas-ui="true"]')) return;
+
+      // Track pointer for pinch-zoom on touch screens even when touching over a node
+      if (e.pointerType === 'touch') {
+        activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointersRef.current.size === 2) {
+          const pts = Array.from(activePointersRef.current.values());
+          const rect = e.currentTarget.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+          const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+          pinchStartRef.current = {
+            dist: Math.max(10, distance(pts[0], pts[1])),
+            midX,
+            midY,
+            scale: transformRef.current.scale,
+            tx: transformRef.current.x,
+            ty: transformRef.current.y,
+          };
+          panStartRef.current = null;
+          setSmoothTransition(false);
+          setIsPanning(true);
+          didDragRef.current = true;
+          return;
+        }
+      }
+
+      if (target.closest('[data-node-interactive="true"]')) {
         return;
       }
+
       setSmoothTransition(false);
       setIsPanning(true);
+      didDragRef.current = false;
       panStartRef.current = {
         clientX: e.clientX,
         clientY: e.clientY,
-        x: transform.x,
-        y: transform.y,
+        x: transformRef.current.x,
+        y: transformRef.current.y,
+        moved: false,
       };
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unsupported
+      }
     },
-    [transform.x, transform.y]
+    []
   );
 
   const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' && activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch zoom & pan
+    if (pinchStartRef.current && activePointersRef.current.size >= 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const rect = e.currentTarget.getBoundingClientRect();
+      const curDist = Math.max(10, distance(pts[0], pts[1]));
+      const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      const start = pinchStartRef.current;
+
+      const nextScale = clamp(start.scale * (curDist / start.dist), MIN_SCALE, MAX_SCALE);
+      const ratio = nextScale / start.scale;
+      const nextX = curMidX - (start.midX - start.tx) * ratio;
+      const nextY = curMidY - (start.midY - start.ty) * ratio;
+
+      setTransform({ x: nextX, y: nextY, scale: nextScale });
+      return;
+    }
+
     const start = panStartRef.current;
     if (!start) return;
+    const dx = e.clientX - start.clientX;
+    const dy = e.clientY - start.clientY;
+    if (Math.hypot(dx, dy) > 4) {
+      start.moved = true;
+      didDragRef.current = true;
+    }
     setTransform((prev) => ({
       ...prev,
-      x: start.x + (e.clientX - start.clientX),
-      y: start.y + (e.clientY - start.clientY),
+      x: start.x + dx,
+      y: start.y + dy,
     }));
   }, []);
 
   const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!panStartRef.current) return;
-    panStartRef.current = null;
-    setIsPanning(false);
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+    if (panStartRef.current) {
+      panStartRef.current = null;
+    }
+    if (activePointersRef.current.size === 0) {
+      setIsPanning(false);
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // Ignore if pointer already released
     }
+  }, []);
+
+  const consumeDidDrag = useCallback(() => {
+    const val = didDragRef.current;
+    didDragRef.current = false;
+    return val;
   }, []);
 
   // Attach native non-passive wheel listener for smooth cursor-anchored zoom & trackpad pan
@@ -175,7 +267,6 @@ export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>)
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      // Allow scrolling inside overlays
       if ((e.target as HTMLElement)?.closest('[data-allow-scroll="true"]')) return;
       e.preventDefault();
       setSmoothTransition(false);
@@ -184,7 +275,6 @@ export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>)
       const pointerX = e.clientX - rect.left;
       const pointerY = e.clientY - rect.top;
 
-      // Trackpad pinch sets ctrlKey, mouse wheel uses deltaY
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) === 0) {
         const delta = -e.deltaY;
         const factor = Math.exp(delta * (e.ctrlKey ? 0.008 : 0.0014));
@@ -225,6 +315,7 @@ export function usePanZoom(containerRef: React.RefObject<HTMLDivElement | null>)
     panToWorldCenter,
     zoomBy,
     resetZoom,
+    consumeDidDrag,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

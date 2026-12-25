@@ -21,6 +21,7 @@ import {
   getBranchPalette,
 } from '../types/diagram';
 import { usePanZoom } from '../hooks/usePanZoom';
+import { NodeQuickCard } from './NodeQuickCard';
 
 interface DiagramCanvasProps {
   parsed: ParsedDiagram;
@@ -28,11 +29,16 @@ interface DiagramCanvasProps {
   layoutMode: LayoutMode;
   theme: ThemeMode;
   selectedNodeId: string | null;
+  quickCardOpen: boolean;
+  showInspector: boolean;
+  collapsedIds: Set<string>;
   focusedRootId: string | null;
   ancestorIds: Set<string>;
   fitRequestKey: number;
   centerRequest: { nodeId: string; seq: number } | null;
   onSelectNode: (nodeId: string) => void;
+  onOpenSidebarForNode: (nodeId: string) => void;
+  onDismissQuickCard: () => void;
   onToggleCollapse: (nodeId: string) => void;
   onFocusBranch: (nodeId: string | null) => void;
   onExpandToDepth: (depth: number) => void;
@@ -46,11 +52,16 @@ export function DiagramCanvas({
   layoutMode,
   theme,
   selectedNodeId,
+  quickCardOpen,
+  showInspector,
+  collapsedIds,
   focusedRootId,
   ancestorIds,
   fitRequestKey,
   centerRequest,
   onSelectNode,
+  onOpenSidebarForNode,
+  onDismissQuickCard,
   onToggleCollapse,
   onFocusBranch,
   onExpandToDepth,
@@ -58,6 +69,7 @@ export function DiagramCanvas({
   onCollapseOverview,
 }: DiagramCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastTapRef = useRef<{ nodeId: string; time: number } | null>(null);
   const [showMinimap, setShowMinimap] = useState(true);
   const [containerSize, setContainerSize] = useState({ width: 900, height: 600 });
   const isDark = theme === 'dark';
@@ -71,6 +83,7 @@ export function DiagramCanvas({
     panToWorldCenter,
     zoomBy,
     resetZoom,
+    consumeDidDrag,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
@@ -174,6 +187,36 @@ export function DiagramCanvas({
     return 'rounded-xl';
   };
 
+  // Viewport anchor coordinates for the single-click Quick-Look Overview card
+  const selectedPositionedNode = useMemo(
+    () => (selectedNodeId ? layout.nodes.find((n) => n.id === selectedNodeId) ?? null : null),
+    [layout.nodes, selectedNodeId]
+  );
+
+  const quickCardAnchor = useMemo(() => {
+    if (!selectedPositionedNode) return null;
+    const left = (selectedPositionedNode.x - selectedPositionedNode.width / 2) * transform.scale + transform.x;
+    const right = (selectedPositionedNode.x + selectedPositionedNode.width / 2) * transform.scale + transform.x;
+    const top = (selectedPositionedNode.y - selectedPositionedNode.height / 2) * transform.scale + transform.y;
+    const bottom = (selectedPositionedNode.y + selectedPositionedNode.height / 2) * transform.scale + transform.y;
+    return {
+      left,
+      right,
+      top,
+      bottom,
+      centerY: (top + bottom) / 2,
+    };
+  }, [selectedPositionedNode, transform]);
+
+  const handleCanvasBackgroundClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (consumeDidDrag()) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-node-interactive="true"]') || target.closest('[data-canvas-ui="true"]')) {
+      return;
+    }
+    if (quickCardOpen) onDismissQuickCard();
+  };
+
   return (
     <div
       ref={containerRef}
@@ -181,7 +224,8 @@ export function DiagramCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`relative w-full h-full overflow-hidden select-none bg-[var(--surface-canvas)] ${
+      onClick={handleCanvasBackgroundClick}
+      className={`relative w-full h-full overflow-hidden select-none touch-none bg-[var(--surface-canvas)] ${
         isPanning ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >
@@ -304,15 +348,24 @@ export function DiagramCanvas({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  const now = Date.now();
+                  // Double-tap support for touch screens where onDoubleClick may be suppressed
+                  if (
+                    lastTapRef.current &&
+                    lastTapRef.current.nodeId === pn.id &&
+                    now - lastTapRef.current.time < 320
+                  ) {
+                    lastTapRef.current = null;
+                    onOpenSidebarForNode(pn.id);
+                    return;
+                  }
+                  lastTapRef.current = { nodeId: pn.id, time: now };
                   onSelectNode(pn.id);
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
-                  if (hasChildren && !isRoot) {
-                    onFocusBranch(pn.id);
-                  } else if (isRoot && focusedRootId) {
-                    onFocusBranch(null);
-                  }
+                  lastTapRef.current = null;
+                  onOpenSidebarForNode(pn.id);
                 }}
                 style={{
                   backgroundColor: isRoot
@@ -409,8 +462,8 @@ export function DiagramCanvas({
                         : '#ffffff',
                     color: pn.isCollapsed ? '#ffffff' : isDark ? '#cbd5e1' : '#475569',
                   }}
-                  className={`absolute ${togglePosClass} h-[20px] min-w-[20px] px-1 rounded-full border text-[10px] font-semibold tabular-nums flex items-center justify-center shadow-xs transition-opacity cursor-pointer z-10 ${
-                    pn.isCollapsed
+                  className={`absolute ${togglePosClass} h-[26px] min-w-[26px] sm:h-[20px] sm:min-w-[20px] px-1 rounded-full border text-[10.5px] sm:text-[10px] font-semibold tabular-nums flex items-center justify-center shadow-xs transition-opacity cursor-pointer z-10 ${
+                    pn.isCollapsed || isSelected
                       ? 'opacity-100'
                       : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
                   }`}
@@ -466,22 +519,51 @@ export function DiagramCanvas({
       {!focusedRootId && layout.nodes.length > 0 && (
         <div
           data-canvas-ui="true"
-          className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--surface-panel)]/80 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
+          className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--surface-panel)]/85 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
         >
           <span>{layout.nodes.length} shown</span>
           <span aria-hidden="true">·</span>
           <span>{parsed.totalNodes} total</span>
-          <span aria-hidden="true" className="hidden sm:inline">
+          <span aria-hidden="true" className="hidden md:inline">
             ·
           </span>
-          <span className="hidden sm:inline">Double-click a branch to focus</span>
+          <span className="hidden md:inline">Click for overview · Double-click for sidebar</span>
         </div>
       )}
 
-      {/* Bottom-Left Floating Controls */}
+      {/* Single-click Quick-Look Overview & Details Popover (Desktop anchored / Mobile bottom sheet) */}
+      {quickCardOpen && !showInspector && selectedPositionedNode && (
+        <NodeQuickCard
+          node={selectedPositionedNode.node}
+          parsed={parsed}
+          theme={theme}
+          isCollapsed={collapsedIds.has(selectedPositionedNode.id)}
+          isFocusedHere={focusedRootId === selectedPositionedNode.id}
+          anchorRect={quickCardAnchor}
+          containerSize={containerSize}
+          onOpenSidebar={() => onOpenSidebarForNode(selectedPositionedNode.id)}
+          onToggleCollapse={() => onToggleCollapse(selectedPositionedNode.id)}
+          onFocusBranch={() =>
+            onFocusBranch(
+              focusedRootId === selectedPositionedNode.id ? null : selectedPositionedNode.id
+            )
+          }
+          onSelectChild={(childId) => {
+            if (collapsedIds.has(selectedPositionedNode.id)) {
+              onToggleCollapse(selectedPositionedNode.id);
+            }
+            onSelectNode(childId);
+          }}
+          onClose={onDismissQuickCard}
+        />
+      )}
+
+      {/* Bottom-Left Floating Controls (hidden on mobile while bottom sheet is covering it) */}
       <div
         data-canvas-ui="true"
-        className="absolute bottom-3 left-3 flex items-center gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm"
+        className={`absolute bottom-3 left-3 flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm max-w-[calc(100%-24px)] overflow-x-auto ${
+          quickCardOpen && !showInspector ? 'hidden sm:flex' : 'flex'
+        }`}
       >
         <button
           type="button"

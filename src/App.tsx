@@ -85,9 +85,8 @@ export default function App() {
   const [showEditor, setShowEditor] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
-  const [showInspector, setShowInspector] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
+  const [showInspector, setShowInspector] = useState(false);
+  const [quickCardOpen, setQuickCardOpen] = useState(false);
   const [editorWidth, setEditorWidth] = useState(336);
   const [inspectorWidth, setInspectorWidth] = useState(360);
 
@@ -335,15 +334,16 @@ export default function App() {
     [notify]
   );
 
-  // Select a node, automatically expanding any collapsed ancestors if centering
+  // Single-click selects a node and shows the Quick-Look Overview & Details card (or updates the open sidebar)
   const handleSelectNode = useCallback(
     (nodeId: string, centerCanvas = false) => {
       setSelectedNodeId(nodeId);
-      setShowInspector(true);
+      if (!showInspector) {
+        setQuickCardOpen(true);
+      }
 
       if (centerCanvas) {
         const ancestors = getAncestorIds(parsed, nodeId);
-        // Ensure node is inside focused branch or clear focus
         if (focusedRootId && !ancestors.includes(focusedRootId)) {
           setFocusedRootId(null);
         }
@@ -361,8 +361,42 @@ export default function App() {
         setCenterRequest((prev) => ({ nodeId, seq: (prev?.seq ?? 0) + 1 }));
       }
     },
-    [parsed, focusedRootId]
+    [parsed, focusedRootId, showInspector]
   );
+
+  // Double-click (or explicit "Open sidebar" button) opens the full editable sidebar
+  const handleOpenSidebarForNode = useCallback((nodeId: string) => {
+    setSelectedNodeId(nodeId);
+    setQuickCardOpen(false);
+    setShowInspector(true);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setShowEditor(false);
+    }
+  }, []);
+
+  const handleToggleEditor = useCallback(() => {
+    setShowEditor((prev) => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && window.innerWidth < 768) {
+        setShowInspector(false);
+        setQuickCardOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleInspector = useCallback(() => {
+    setShowInspector((prev) => {
+      const next = !prev;
+      if (next) {
+        setQuickCardOpen(false);
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setShowEditor(false);
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const handleToggleCollapse = useCallback((nodeId: string) => {
     setCollapsedIds((prev) => {
@@ -549,6 +583,7 @@ export default function App() {
         if (searchOpen) setSearchOpen(false);
         else if (libraryOpen) setLibraryOpen(false);
         else if (syntaxGuideOpen) setSyntaxGuideOpen(false);
+        else if (quickCardOpen) setQuickCardOpen(false);
         else if (focusedRootId) handleFocusBranch(null);
         return;
       }
@@ -596,6 +631,7 @@ export default function App() {
     searchOpen,
     libraryOpen,
     syntaxGuideOpen,
+    quickCardOpen,
     focusedRootId,
     selectedNode,
     parsed.nodesById,
@@ -642,9 +678,9 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         showEditor={showEditor}
-        onToggleEditor={() => setShowEditor((v) => !v)}
+        onToggleEditor={handleToggleEditor}
         showInspector={showInspector}
-        onToggleInspector={() => setShowInspector((v) => !v)}
+        onToggleInspector={handleToggleInspector}
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onExportSvg={handleExportSvg}
@@ -674,7 +710,7 @@ export default function App() {
             </div>
 
             {/* Mobile drawer overlay for editor */}
-            <div className="md:hidden fixed inset-x-0 bottom-0 top-14 z-40">
+            <div className="md:hidden fixed inset-x-0 bottom-0 top-[96px] z-40">
               <SyntaxEditor
                 value={activeDoc.source}
                 onChange={updateActiveSource}
@@ -705,7 +741,8 @@ export default function App() {
               selectedNodeId={selectedNode?.id ?? null}
               collapsedIds={collapsedIds}
               theme={theme}
-              onSelectNode={(id) => handleSelectNode(id, false)}
+              onSelectNode={(id) => handleOpenSidebarForNode(id)}
+              onOpenSidebar={handleOpenSidebarForNode}
               onToggleCollapse={handleToggleCollapse}
             />
           ) : (
@@ -715,11 +752,16 @@ export default function App() {
               layoutMode={layoutMode}
               theme={theme}
               selectedNodeId={selectedNode?.id ?? null}
+              quickCardOpen={quickCardOpen}
+              showInspector={showInspector}
+              collapsedIds={collapsedIds}
               focusedRootId={focusedRootId}
               ancestorIds={ancestorIds}
               fitRequestKey={fitRequestKey}
               centerRequest={centerRequest}
               onSelectNode={(id) => handleSelectNode(id, false)}
+              onOpenSidebarForNode={handleOpenSidebarForNode}
+              onDismissQuickCard={() => setQuickCardOpen(false)}
               onToggleCollapse={handleToggleCollapse}
               onFocusBranch={handleFocusBranch}
               onExpandToDepth={handleExpandToDepth}
@@ -765,7 +807,7 @@ export default function App() {
             </div>
 
             {/* Mobile overlay inspector */}
-            <div className="md:hidden fixed inset-x-0 bottom-0 top-14 z-30">
+            <div className="md:hidden fixed inset-x-0 bottom-0 top-[96px] z-30">
               <NodeInspector
                 parsed={parsed}
                 selectedNode={selectedNode}

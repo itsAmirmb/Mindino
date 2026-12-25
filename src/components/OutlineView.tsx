@@ -7,6 +7,7 @@ interface OutlineViewProps {
   collapsedIds: Set<string>;
   theme: ThemeMode;
   onSelectNode: (nodeId: string) => void;
+  onOpenSidebar?: (nodeId: string) => void;
   onToggleCollapse: (nodeId: string) => void;
 }
 
@@ -16,6 +17,7 @@ export function OutlineView({
   collapsedIds,
   theme,
   onSelectNode,
+  onOpenSidebar,
   onToggleCollapse,
 }: OutlineViewProps) {
   const isDark = theme === 'dark';
@@ -72,6 +74,7 @@ export function OutlineView({
           <button
             type="button"
             onClick={() => onSelectNode(node.id)}
+            onDoubleClick={() => onOpenSidebar?.(node.id)}
             className="flex-1 min-w-0 text-left"
           >
             <div className="flex items-center gap-2 min-w-0">

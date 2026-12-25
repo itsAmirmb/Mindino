@@ -102,75 +102,77 @@ export function TopBar({
   };
 
   return (
-    <header className="h-14 shrink-0 px-4 flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)] z-30">
-      {/* Zone 1: Brand + active diagram selector */}
-      <div className="flex items-center gap-3 min-w-0 shrink">
-        <div className="flex items-center gap-2 shrink-0 select-none">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            className="text-slate-900 dark:text-slate-100 shrink-0"
-            aria-hidden="true"
-          >
-            <circle cx="6" cy="12" r="2.75" fill="currentColor" />
-            <circle cx="18" cy="6.5" r="2.25" fill="#2563eb" />
-            <circle cx="18" cy="17.5" r="2.25" fill="#0d9488" />
-            <path
-              d="M8.6 11C11.5 10.6 12.2 6.8 15.6 6.6M8.6 13C11.5 13.4 12.2 17.2 15.6 17.4"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span className="font-[var(--font-display)] text-[17px] font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-            Mindino
-          </span>
-        </div>
+    <div className="shrink-0 z-30 bg-[var(--surface-panel)]">
+      <header className="h-14 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)]">
+        {/* Zone 1: Brand + active diagram selector */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 select-none">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              className="text-slate-900 dark:text-slate-100 shrink-0"
+              aria-hidden="true"
+            >
+              <circle cx="6" cy="12" r="2.75" fill="currentColor" />
+              <circle cx="18" cy="6.5" r="2.25" fill="#2563eb" />
+              <circle cx="18" cy="17.5" r="2.25" fill="#0d9488" />
+              <path
+                d="M8.6 11C11.5 10.6 12.2 6.8 15.6 6.6M8.6 13C11.5 13.4 12.2 17.2 15.6 17.4"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="hidden sm:inline font-[var(--font-display)] text-[17px] font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
+              Mindino
+            </span>
+          </div>
 
-        <span className="h-5 w-px bg-[var(--border-hairline)] shrink-0" aria-hidden="true" />
+          <span className="hidden sm:block h-5 w-px bg-[var(--border-hairline)] shrink-0" aria-hidden="true" />
 
-        <div className="flex items-center gap-1 min-w-0">
-          {editingTitle ? (
-            <input
-              ref={inputRef}
-              type="text"
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-              onBlur={commitTitle}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitTitle();
-                if (e.key === 'Escape') {
-                  setDraftTitle(title);
-                  setEditingTitle(false);
-                }
-              }}
-              aria-label="Diagram title"
-              className="text-sm font-medium px-2 py-1 rounded-md border border-blue-500 bg-[var(--surface-panel)] text-[var(--ink-primary)] outline-none w-52 max-w-[260px]"
-            />
-          ) : (
+          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+            {editingTitle ? (
+              <input
+                ref={inputRef}
+                type="text"
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                onBlur={commitTitle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitTitle();
+                  if (e.key === 'Escape') {
+                    setDraftTitle(title);
+                    setEditingTitle(false);
+                  }
+                }}
+                aria-label="Diagram title"
+                className="text-sm font-medium px-2 py-1 rounded-md border border-blue-500 bg-[var(--surface-panel)] text-[var(--ink-primary)] outline-none w-36 sm:w-52 max-w-[260px]"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditingTitle(true)}
+                title="Click to rename diagram"
+                className="text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] px-1.5 sm:px-2 py-1 rounded-md transition-colors truncate max-w-[116px] sm:max-w-[190px] lg:max-w-[260px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                {title}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setEditingTitle(true)}
-              title="Click to rename diagram"
-              className="text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] px-2 py-1 rounded-md transition-colors truncate max-w-[180px] lg:max-w-[260px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              onClick={onOpenLibrary}
+              className="flex items-center gap-1 p-1.5 sm:px-2 sm:py-1 rounded-md text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              title="Switch or manage diagrams"
+              aria-label="Open diagram library"
             >
-              {title}
+              <FolderOpen className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">Library</span>
+              <ChevronDown className="hidden sm:inline w-3 h-3 opacity-70" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenLibrary}
-            className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            title="Switch or manage diagrams"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Library</span>
-            <ChevronDown className="w-3 h-3 opacity-70" />
-          </button>
+          </div>
         </div>
-      </div>
 
       {/* Zone 2: Layout mode segmented control */}
       <nav
@@ -199,14 +201,15 @@ export function TopBar({
       </nav>
 
       {/* Zone 3: Workspace actions */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-md text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           title="Search nodes and notes (⌘K or /)"
+          aria-label="Search nodes"
         >
-          <Search className="w-3.5 h-3.5" />
+          <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="hidden xl:inline">Search</span>
         </button>
 
@@ -214,14 +217,15 @@ export function TopBar({
           type="button"
           onClick={onToggleEditor}
           aria-pressed={showEditor}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          aria-label="Toggle syntax editor"
+          className={`flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             showEditor
               ? 'bg-[var(--surface-subtle)] text-[var(--ink-primary)]'
               : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]'
           }`}
           title="Toggle syntax editor"
         >
-          <Code2 className="w-3.5 h-3.5" />
+          <Code2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="hidden lg:inline">Editor</span>
         </button>
 
@@ -229,14 +233,15 @@ export function TopBar({
           type="button"
           onClick={onToggleInspector}
           aria-pressed={showInspector}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          aria-label="Toggle details sidebar"
+          className={`flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             showInspector
               ? 'bg-[var(--surface-subtle)] text-[var(--ink-primary)]'
               : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]'
           }`}
-          title="Toggle node details inspector"
+          title="Toggle node details sidebar"
         >
-          <PanelRight className="w-3.5 h-3.5" />
+          <PanelRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="hidden lg:inline">Details</span>
         </button>
 
@@ -254,10 +259,11 @@ export function TopBar({
           <button
             type="button"
             onClick={() => setExportOpen((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            aria-label="Export diagram"
+            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-md text-xs font-semibold text-white bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export</span>
+            <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+            <span className="hidden sm:inline">Export</span>
           </button>
 
           {exportOpen && (
@@ -329,7 +335,34 @@ export function TopBar({
             </div>
           )}
         </div>
-      </div>
-    </header>
+        </div>
+      </header>
+
+      {/* Compact mobile layout switcher strip (keeps Mind Map / Tree / Hierarchy / Outline accessible on phones) */}
+      <nav
+        aria-label="Diagram layout mode"
+        className="md:hidden h-10 px-2 flex items-center gap-1 border-b border-[var(--border-hairline)] overflow-x-auto bg-[var(--surface-panel)]"
+      >
+        {LAYOUT_OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const active = layoutMode === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChangeLayout(opt.id)}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-[var(--surface-subtle)] text-[var(--ink-primary)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
