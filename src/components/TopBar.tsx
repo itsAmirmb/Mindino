@@ -7,6 +7,7 @@ import {
   FileJson,
   FolderOpen,
   Image as ImageIcon,
+  Info,
   ListTree,
   Moon,
   Network,
@@ -18,6 +19,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { LayoutMode, ThemeMode } from '../types/diagram';
+import { APP_INFO } from '../config/appInfo';
 
 interface TopBarProps {
   title: string;
@@ -32,6 +34,7 @@ interface TopBarProps {
   onToggleInspector: () => void;
   onOpenLibrary: () => void;
   onOpenSearch: () => void;
+  onOpenAbout: () => void;
   onExportSvg: () => void;
   onExportPng: () => void;
   onExportMermaid: (includeMeta: boolean) => void;
@@ -58,6 +61,7 @@ export function TopBar({
   onToggleInspector,
   onOpenLibrary,
   onOpenSearch,
+  onOpenAbout,
   onExportSvg,
   onExportPng,
   onExportMermaid,
@@ -255,6 +259,16 @@ export function TopBar({
           {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
         </button>
 
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          className="hidden sm:flex p-2 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          aria-label={`About Mindino v${APP_INFO.version}`}
+          title={`About Mindino (v${APP_INFO.version})`}
+        >
+          <Info className="w-4 h-4" />
+        </button>
+
         <div className="relative shrink-0" ref={exportRef}>
           <button
             type="button"
@@ -331,6 +345,24 @@ export function TopBar({
               >
                 <FileJson className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Structured AST (.json)</span>
+              </button>
+              <div className="my-1 border-t border-[var(--border-hairline)]" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  onOpenAbout();
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-between gap-2"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Info className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                  <span>About Mindino</span>
+                </span>
+                <span className="text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">
+                  v{APP_INFO.version}
+                </span>
               </button>
             </div>
           )}

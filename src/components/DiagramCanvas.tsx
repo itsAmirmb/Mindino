@@ -44,6 +44,10 @@ interface DiagramCanvasProps {
   onExpandToDepth: (depth: number) => void;
   onExpandAll: () => void;
   onCollapseOverview: () => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  onNavigateBack: () => void;
+  onNavigateForward: () => void;
 }
 
 export function DiagramCanvas({
@@ -67,6 +71,10 @@ export function DiagramCanvas({
   onExpandToDepth,
   onExpandAll,
   onCollapseOverview,
+  canGoBack,
+  canGoForward,
+  onNavigateBack,
+  onNavigateForward,
 }: DiagramCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastTapRef = useRef<{ nodeId: string; time: number } | null>(null);
@@ -554,6 +562,10 @@ export function DiagramCanvas({
             }
             onSelectNode(childId);
           }}
+          canGoBack={canGoBack}
+          canGoForward={canGoForward}
+          onNavigateBack={onNavigateBack}
+          onNavigateForward={onNavigateForward}
           onClose={onDismissQuickCard}
         />
       )}

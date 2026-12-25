@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ChevronRight,
   ExternalLink,
   Focus,
@@ -36,6 +38,10 @@ interface NodeQuickCardProps {
   onToggleCollapse: () => void;
   onFocusBranch: () => void;
   onSelectChild: (nodeId: string) => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  onNavigateBack: () => void;
+  onNavigateForward: () => void;
   onClose: () => void;
 }
 
@@ -87,6 +93,10 @@ export function NodeQuickCard({
   onToggleCollapse,
   onFocusBranch,
   onSelectChild,
+  canGoBack,
+  canGoForward,
+  onNavigateBack,
+  onNavigateForward,
   onClose,
 }: NodeQuickCardProps) {
   const isDark = theme === 'dark';
@@ -154,14 +164,37 @@ export function NodeQuickCard({
             {node.label}
           </h3>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close overview card"
-          className="p-1.5 -mr-1 -mt-0.5 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-0.5 -mr-1 -mt-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={onNavigateBack}
+            disabled={!canGoBack}
+            aria-label="Previous visited node"
+            title="Back (previous node)"
+            className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onNavigateForward}
+            disabled={!canGoForward}
+            aria-label="Next visited node"
+            title="Forward (next node)"
+            className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close overview card"
+            className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Scrollable Body */}

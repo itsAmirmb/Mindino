@@ -34,7 +34,7 @@ import { SyntaxEditor } from './components/SyntaxEditor';
 import { DiagramCanvas } from './components/DiagramCanvas';
 import { NodeInspector } from './components/NodeInspector';
 import { OutlineView } from './components/OutlineView';
-import { LibraryModal, SearchModal, SyntaxGuideModal } from './components/Modals';
+import { AboutModal, LibraryModal, SearchModal, SyntaxGuideModal } from './components/Modals';
 
 const STORAGE_DOCS_KEY = 'mindino.documents.v1';
 const STORAGE_ACTIVE_ID_KEY = 'mindino.activeDocId.v1';
@@ -95,6 +95,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [syntaxGuideOpen, setSyntaxGuideOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -118,6 +119,31 @@ export default function App() {
     const firstChild = initialParsed.root?.children[0];
     return firstChild?.id ?? initialParsed.root?.id ?? null;
   });
+
+  // Quick-card browser-style exploration history (Back / Forward)
+  const [navHistory, setNavHistory] = useState<{ stack: string[]; index: number }>(() => {
+    const initialParsed = parseMindino(activeDoc.source);
+    const initialId = initialParsed.root?.children[0]?.id ?? initialParsed.root?.id ?? null;
+    return initialId ? { stack: [initialId], index: 0 } : { stack: [], index: -1 };
+  });
+
+  const resetNavHistory = useCallback((initialId: string | null) => {
+    setNavHistory(initialId ? { stack: [initialId], index: 0 } : { stack: [], index: -1 });
+  }, []);
+
+  const pushNavHistory = useCallback((nodeId: string) => {
+    setNavHistory((prev) => {
+      if (prev.stack[prev.index] === nodeId) return prev;
+      const sliced = prev.stack.slice(0, prev.index + 1);
+      sliced.push(nodeId);
+      const maxLen = 50;
+      if (sliced.length > maxLen) {
+        const overflow = sliced.length - maxLen;
+        return { stack: sliced.slice(overflow), index: sliced.length - overflow - 1 };
+      }
+      return { stack: sliced, index: sliced.length - 1 };
+    });
+  }, []);
 
   // Optional subtree focus root
   const [focusedRootId, setFocusedRootId] = useState<string | null>(null);
@@ -206,14 +232,16 @@ export default function App() {
       const target = documents.find((d) => d.id === docId);
       if (!target) return;
       const targetParsed = parseMindino(target.source);
+      const targetId = targetParsed.root?.children[0]?.id ?? targetParsed.root?.id ?? null;
       setActiveDocId(target.id);
       setLayoutMode(target.defaultLayout);
       setFocusedRootId(null);
       setCollapsedIds(getDefaultCollapsedIds(targetParsed, target.defaultExpandDepth));
-      setSelectedNodeId(targetParsed.root?.children[0]?.id ?? targetParsed.root?.id ?? null);
+      setSelectedNodeId(targetId);
+      resetNavHistory(targetId);
       setFitRequestKey((k) => k + 1);
     },
-    [documents]
+    [documents, resetNavHistory]
   );
 
   const handleCreateDocument = useCallback(() => {
@@ -229,16 +257,18 @@ export default function App() {
       updatedAt: Date.now(),
     };
     const nextParsed = parseMindino(next.source);
+    const nextId = nextParsed.root?.id ?? null;
     setDocuments((prev) => [next, ...prev]);
     setActiveDocId(id);
     setLayoutMode('mindmap');
     setFocusedRootId(null);
     setCollapsedIds(getDefaultCollapsedIds(nextParsed, 2));
-    setSelectedNodeId(nextParsed.root?.id ?? null);
+    setSelectedNodeId(nextId);
+    resetNavHistory(nextId);
     setShowEditor(true);
     setFitRequestKey((k) => k + 1);
     notify('Created new diagram');
-  }, [notify]);
+  }, [notify, resetNavHistory]);
 
   const handleDuplicateDocument = useCallback(
     (doc: DiagramDocument) => {
@@ -264,17 +294,19 @@ export default function App() {
         if (id === activeDoc.id) {
           const fallback = remaining[0];
           const fallbackParsed = parseMindino(fallback.source);
+          const fallbackId = fallbackParsed.root?.id ?? null;
           setActiveDocId(fallback.id);
           setFocusedRootId(null);
           setCollapsedIds(getDefaultCollapsedIds(fallbackParsed, fallback.defaultExpandDepth));
-          setSelectedNodeId(fallbackParsed.root?.id ?? null);
+          setSelectedNodeId(fallbackId);
+          resetNavHistory(fallbackId);
           setFitRequestKey((k) => k + 1);
         }
         return remaining;
       });
       notify('Diagram removed');
     },
-    [activeDoc.id, notify]
+    [activeDoc.id, notify, resetNavHistory]
   );
 
   const handleImportFile = useCallback(
@@ -343,26 +375,31 @@ export default function App() {
           updatedAt: Date.now(),
         };
         const importedParsed = parseMindino(source);
+        const importedRootId = importedParsed.root?.id ?? null;
         setDocuments((prev) => [imported, ...prev]);
         setActiveDocId(id);
         setLayoutMode(importedLayout);
         setFocusedRootId(null);
         setQuickCardOpen(false);
         setCollapsedIds(getDefaultCollapsedIds(importedParsed, 2));
-        setSelectedNodeId(importedParsed.root?.id ?? null);
+        setSelectedNodeId(importedRootId);
+        resetNavHistory(importedRootId);
         setFitRequestKey((k) => k + 1);
         notify(`Imported "${title}"`);
       } catch {
         notify('Could not read file. Use a .mmd, .txt, or Mindino .json file.');
       }
     },
-    [notify]
+    [notify, resetNavHistory]
   );
 
   // Single-click selects a node and shows the Quick-Look Overview & Details card (or updates the open sidebar)
   const handleSelectNode = useCallback(
-    (nodeId: string, centerCanvas = false) => {
+    (nodeId: string, centerCanvas = false, recordInHistory = true) => {
       setSelectedNodeId(nodeId);
+      if (recordInHistory) {
+        pushNavHistory(nodeId);
+      }
       if (!showInspector) {
         setQuickCardOpen(true);
       }
@@ -386,18 +423,51 @@ export default function App() {
         setCenterRequest((prev) => ({ nodeId, seq: (prev?.seq ?? 0) + 1 }));
       }
     },
-    [parsed, focusedRootId, showInspector]
+    [parsed, focusedRootId, showInspector, pushNavHistory]
   );
 
-  // Double-click (or explicit "Open sidebar" button) opens the full editable sidebar
-  const handleOpenSidebarForNode = useCallback((nodeId: string) => {
-    setSelectedNodeId(nodeId);
-    setQuickCardOpen(false);
-    setShowInspector(true);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      setShowEditor(false);
+  // Compute nearest valid Back / Forward targets (skipping any node IDs removed via syntax edits)
+  const backTargetIndex = useMemo(() => {
+    for (let i = navHistory.index - 1; i >= 0; i--) {
+      if (parsed.nodesById.has(navHistory.stack[i])) return i;
     }
-  }, []);
+    return -1;
+  }, [navHistory, parsed.nodesById]);
+
+  const forwardTargetIndex = useMemo(() => {
+    for (let i = navHistory.index + 1; i < navHistory.stack.length; i++) {
+      if (parsed.nodesById.has(navHistory.stack[i])) return i;
+    }
+    return -1;
+  }, [navHistory, parsed.nodesById]);
+
+  const handleNavigateBack = useCallback(() => {
+    if (backTargetIndex < 0) return;
+    const targetId = navHistory.stack[backTargetIndex];
+    setNavHistory((prev) => ({ ...prev, index: backTargetIndex }));
+    handleSelectNode(targetId, true, false);
+  }, [backTargetIndex, navHistory.stack, handleSelectNode]);
+
+  const handleNavigateForward = useCallback(() => {
+    if (forwardTargetIndex < 0) return;
+    const targetId = navHistory.stack[forwardTargetIndex];
+    setNavHistory((prev) => ({ ...prev, index: forwardTargetIndex }));
+    handleSelectNode(targetId, true, false);
+  }, [forwardTargetIndex, navHistory.stack, handleSelectNode]);
+
+  // Double-click (or explicit "Open sidebar" button) opens the full editable sidebar
+  const handleOpenSidebarForNode = useCallback(
+    (nodeId: string) => {
+      setSelectedNodeId(nodeId);
+      pushNavHistory(nodeId);
+      setQuickCardOpen(false);
+      setShowInspector(true);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setShowEditor(false);
+      }
+    },
+    [pushNavHistory]
+  );
 
   const handleToggleEditor = useCallback(() => {
     setShowEditor((prev) => {
@@ -481,6 +551,10 @@ export default function App() {
       const updatedNode = nextParsed.orderedNodes.find((n) => n.line === node.line);
       if (updatedNode) {
         setSelectedNodeId(updatedNode.id);
+        setNavHistory((prev) => ({
+          ...prev,
+          stack: prev.stack.map((id) => (id === node.id ? updatedNode.id : id)),
+        }));
         if (focusedRootId === node.id) setFocusedRootId(updatedNode.id);
       }
     },
@@ -608,12 +682,13 @@ export default function App() {
         if (searchOpen) setSearchOpen(false);
         else if (libraryOpen) setLibraryOpen(false);
         else if (syntaxGuideOpen) setSyntaxGuideOpen(false);
+        else if (aboutOpen) setAboutOpen(false);
         else if (quickCardOpen) setQuickCardOpen(false);
         else if (focusedRootId) handleFocusBranch(null);
         return;
       }
 
-      if (isTyping || searchOpen || libraryOpen || syntaxGuideOpen) return;
+      if (isTyping || searchOpen || libraryOpen || syntaxGuideOpen || aboutOpen) return;
 
       if (e.key === '/') {
         e.preventDefault();
@@ -656,6 +731,7 @@ export default function App() {
     searchOpen,
     libraryOpen,
     syntaxGuideOpen,
+    aboutOpen,
     quickCardOpen,
     focusedRootId,
     selectedNode,
@@ -708,6 +784,7 @@ export default function App() {
         onToggleInspector={handleToggleInspector}
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
         onExportSvg={handleExportSvg}
         onExportPng={handleExportPng}
         onExportMermaid={handleExportMermaid}
@@ -792,6 +869,10 @@ export default function App() {
               onExpandToDepth={handleExpandToDepth}
               onExpandAll={handleExpandAll}
               onCollapseOverview={handleCollapseOverview}
+              canGoBack={backTargetIndex >= 0}
+              canGoForward={forwardTargetIndex >= 0}
+              onNavigateBack={handleNavigateBack}
+              onNavigateForward={handleNavigateForward}
             />
           )}
         </section>
@@ -881,6 +962,8 @@ export default function App() {
         onInsertSnippet={handleInsertSnippet}
         onClose={() => setSyntaxGuideOpen(false)}
       />
+
+      <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       {/* Subtle transient feedback toast */}
       {toast && (
