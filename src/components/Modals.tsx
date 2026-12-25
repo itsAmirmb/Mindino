@@ -11,7 +11,7 @@ import {
   Check,
 } from 'lucide-react';
 import { DiagramDocument, ParsedDiagram, getBranchPalette } from '../types/diagram';
-import { APP_INFO } from '../config/appInfo';
+import { APP_INFO, RELEASE_HISTORY } from '../config/appInfo';
 
 /* ---------- Search Modal ---------- */
 interface SearchModalProps {
@@ -511,6 +511,8 @@ interface AboutModalProps {
 }
 
 export function AboutModal({ open, onClose }: AboutModalProps) {
+  const [tab, setTab] = useState<'overview' | 'changelog'>('overview');
+
   if (!open) return null;
 
   return (
@@ -524,91 +526,161 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label="About Mindino"
-        className="w-full max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
+        className="w-full max-w-lg rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
       >
         {/* Header */}
-        <div className="px-5 pt-5 pb-4 border-b border-[var(--border-hairline)] flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                className="text-slate-900 dark:text-slate-100"
-                aria-hidden="true"
-              >
-                <circle cx="6" cy="12" r="2.75" fill="currentColor" />
-                <circle cx="18" cy="6.5" r="2.25" fill="#2563eb" />
-                <circle cx="18" cy="17.5" r="2.25" fill="#0d9488" />
-                <path
-                  d="M8.6 11C11.5 10.6 12.2 6.8 15.6 6.6M8.6 13C11.5 13.4 12.2 17.2 15.6 17.4"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-              </svg>
+        <div className="px-5 pt-5 pb-3 border-b border-[var(--border-hairline)] shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="text-slate-900 dark:text-slate-100"
+                  aria-hidden="true"
+                >
+                  <circle cx="6" cy="12" r="2.75" fill="currentColor" />
+                  <circle cx="18" cy="6.5" r="2.25" fill="#2563eb" />
+                  <circle cx="18" cy="17.5" r="2.25" fill="#0d9488" />
+                  <path
+                    d="M8.6 11C11.5 10.6 12.2 6.8 15.6 6.6M8.6 13C11.5 13.4 12.2 17.2 15.6 17.4"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink-primary)] leading-tight">
+                  {APP_INFO.name}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                  Version {APP_INFO.version} · {APP_INFO.license} License · {APP_INFO.releaseDateLabel}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink-primary)] leading-tight">
-                {APP_INFO.name}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
-                Version {APP_INFO.version} · {APP_INFO.license} License · {APP_INFO.releaseDateLabel}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close about dialog"
+              className="p-1.5 -mr-1 -mt-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close about dialog"
-            className="p-1.5 -mr-1 -mt-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+
+          <div
+            role="tablist"
+            aria-label="About sections"
+            className="mt-3.5 inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--surface-subtle)]"
           >
-            <X className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'overview'}
+              onClick={() => setTab('overview')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                tab === 'overview'
+                  ? 'bg-[var(--surface-panel)] text-[var(--ink-primary)] shadow-xs'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'changelog'}
+              onClick={() => setTab('changelog')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors tabular-nums ${
+                tab === 'changelog'
+                  ? 'bg-[var(--surface-panel)] text-[var(--ink-primary)] shadow-xs'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              Changelog ({RELEASE_HISTORY.length})
+            </button>
+          </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-            {APP_INFO.tagline}
-          </p>
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {tab === 'overview' ? (
+            <div className="space-y-4">
+              <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                {APP_INFO.tagline}
+              </p>
 
-          <div>
-            <h3 className="text-xs font-semibold text-[var(--ink-primary)] mb-2">
-              Highlights in v{APP_INFO.version}
-            </h3>
-            <ul className="space-y-1.5 text-xs text-[var(--ink-secondary)] leading-relaxed">
-              {APP_INFO.highlights.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5"
-                    aria-hidden="true"
-                  />
-                  <span>{item}</span>
-                </li>
+              <div>
+                <h3 className="text-xs font-semibold text-[var(--ink-primary)] mb-2">
+                  Highlights in v{APP_INFO.version}
+                </h3>
+                <ul className="space-y-1.5 text-xs text-[var(--ink-secondary)] leading-relaxed">
+                  {APP_INFO.highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {RELEASE_HISTORY.map((release, idx) => (
+                <article
+                  key={release.version}
+                  className={idx > 0 ? 'pt-4 border-t border-[var(--border-hairline)]' : ''}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="font-[var(--font-display)] text-sm font-bold text-[var(--ink-primary)] tabular-nums">
+                      v{release.version}
+                      {release.version === APP_INFO.version && (
+                        <span className="ml-2 text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                          Current
+                        </span>
+                      )}
+                    </h3>
+                    <span className="text-[11px] text-[var(--ink-muted)] tabular-nums shrink-0">
+                      {release.date}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)] leading-relaxed">
+                    {release.summary}
+                  </p>
+                  <div className="mt-2.5 space-y-2.5">
+                    {release.sections.map((sec) => (
+                      <div key={sec.label}>
+                        <p className="text-[11px] font-semibold text-[var(--ink-muted)] uppercase tracking-wider mb-1">
+                          {sec.label}
+                        </p>
+                        <ul className="space-y-1 text-xs text-[var(--ink-secondary)] leading-relaxed">
+                          {sec.items.map((item) => (
+                            <li key={item} className="flex items-start gap-2">
+                              <span
+                                className="w-1 h-1 rounded-full bg-[var(--ink-muted)] shrink-0 mt-1.5"
+                                aria-hidden="true"
+                              />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </article>
               ))}
-            </ul>
-          </div>
-
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1.5">
-            <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
-              Versioning
-            </h3>
-            <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-              Releases follow Semantic Versioning (<span className="font-mono text-[var(--ink-secondary)]">MAJOR.MINOR.PATCH</span>) synced from <span className="font-mono text-[var(--ink-secondary)]">package.json</span> and documented in <span className="font-mono text-[var(--ink-secondary)]">CHANGELOG.md</span>.
-            </p>
-          </div>
-
-          {!APP_INFO.isCustomGithubUrl && (
-            <p className="text-[11px] text-[var(--ink-muted)] leading-relaxed">
-              Set <span className="font-mono">VITE_GITHUB_URL</span> in your environment to link to your connected GitHub repository.
-            </p>
+            </div>
           )}
         </div>
 
         {/* Footer links */}
-        <div className="px-5 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]/70 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)]/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <a
             href={APP_INFO.githubUrl}
             target="_blank"

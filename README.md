@@ -31,7 +31,7 @@ npm run build
 Set `VITE_GITHUB_URL` in your environment (see `.env.example`) to point the in-app About dialog to your own GitHub repository:
 
 ```env
-VITE_GITHUB_URL="https://github.com/your-org/mindino"
+VITE_GITHUB_URL="https://github.com/itsAmirmb/Mindino"
 ```
 
 ## Versioning & Releases
@@ -53,6 +53,22 @@ git push origin main --follow-tags
 ```
 
 Pushing a `v*.*.*` tag automatically triggers `.github/workflows/release.yml`, which runs type-checking, builds the app, and publishes a GitHub Release with generated notes.
+
+### Tagging Previous Commits (v0.1.0 – v1.0.0)
+
+To attach version tags to historical commits in your local Git clone and publish them to GitHub:
+
+```bash
+git log --oneline
+
+git tag -a v0.1.0 <commit-sha> -m "Release v0.1.0 - Initial Mindino studio"
+git tag -a v0.2.0 <commit-sha> -m "Release v0.2.0 - Mobile layout and Quick-Look card"
+git tag -a v0.2.1 <commit-sha> -m "Release v0.2.1 - Mobile toolbar visibility fix"
+git tag -a v0.2.2 <commit-sha> -m "Release v0.2.2 - Lossless .mmd and .json round-trip"
+git tag -a v1.0.0 <commit-sha> -m "Release v1.0.0 - Back/Forward history, About dialog, and GitHub versioning"
+
+git push origin --tags
+```
 
 ## License
 
