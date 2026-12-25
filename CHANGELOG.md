@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Added
+- **Automatic RTL text support** across Mindino using `dir="auto"` on diagram nodes, Quick-Look card fields, inspector inputs/content, outline items, search results, library cards, diagram titles, and syntax diagnostics.
+- Loaded the **Vazirmatn** Google Font fallback alongside `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` for crisp Persian/Arabic rendering with Latin text.
+- **Unicode RTL `#tag` and slug parsing** across `mindinoParser.ts` and syntax highlighting so non-Latin tags and node IDs work seamlessly.
+- **BiDi SVG exports** with `direction` and `unicode-bidi="plaintext"` attributes plus `Vazirmatn` font stack on exported `<text>` nodes.
+
+### Changed
+- Kept the syntax editor, code snippets, zoom controls, minimap, and canvas coordinate layer explicitly `dir="ltr"` so indentation, carets, and panning stay pixel-accurate with mixed RTL/LTR content.
+- Adopted logical CSS properties (`start`/`end`, `ms`/`me`, `ps`/`pe`, `border-s`/`border-e`, `text-start`/`text-end`) across UI components.
+- Streamlined the **About Mindino** dialog for production by removing the internal Versioning note and internal build/CI bullets from the in-app Changelog tab.
+
 ## [1.0.0] - 2026-12-25
 
 First stable release completing core exploration, responsive mobile ergonomics, lossless export/import, and automated GitHub release versioning.
@@ -60,7 +73,8 @@ Initial release of **Mindino**.
 - **Workspace utilities**: quick search (`Cmd/Ctrl + K` or `/`), keyboard hierarchy navigation, four starter research diagrams (including *Social Influence Analysis*, *Transformer Architecture*, *Distributed Systems*, and *Research Workflow*), local diagram library saved in `localStorage`, and light/dark theme toggle.
 - **Export options**: SVG vector, 2x PNG raster, plain Mermaid (`.mmd`), Mermaid with details (`.mmd`), and structured AST (`.json`).
 
-[Unreleased]: https://github.com/itsAmirmb/Mindino/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/itsAmirmb/Mindino/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/itsAmirmb/Mindino/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/itsAmirmb/Mindino/compare/v0.2.2...v1.0.0
 [0.2.2]: https://github.com/itsAmirmb/Mindino/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/itsAmirmb/Mindino/compare/v0.2.0...v0.2.1

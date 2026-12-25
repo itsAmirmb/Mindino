@@ -181,7 +181,7 @@ export function NodeInspector({
     return (
       <aside
         aria-label="Node details inspector"
-        className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-l border-[var(--border-hairline)] overflow-hidden"
+        className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-s border-[var(--border-hairline)] overflow-hidden"
       >
         <div className="h-11 px-4 flex items-center justify-between border-b border-[var(--border-hairline)]">
           <span className="text-xs font-semibold text-[var(--ink-primary)]">Details</span>
@@ -254,7 +254,7 @@ export function NodeInspector({
     <aside
       aria-label="Node details inspector"
       data-allow-scroll="true"
-      className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-l border-[var(--border-hairline)] overflow-hidden"
+      className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-s border-[var(--border-hairline)] overflow-hidden"
     >
       {/* Inspector Header */}
       <div className="h-11 shrink-0 px-4 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)]">
@@ -280,7 +280,7 @@ export function NodeInspector({
             aria-label="Previous node"
             className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-30 disabled:pointer-events-none"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
           <button
             type="button"
@@ -290,13 +290,13 @@ export function NodeInspector({
             aria-label="Next node"
             className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-30 disabled:pointer-events-none"
           >
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
           <button
             type="button"
             onClick={onClose}
             aria-label="Hide details panel"
-            className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] ml-0.5"
+            className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] ms-0.5"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -314,10 +314,11 @@ export function NodeInspector({
             >
               {breadcrumbs.slice(0, -1).map((crumb, idx) => (
                 <div key={crumb.id} className="flex items-center gap-1 min-w-0">
-                  {idx > 0 && <ChevronRight className="w-3 h-3 shrink-0 opacity-60" />}
+                  {idx > 0 && <ChevronRight className="w-3 h-3 shrink-0 opacity-60 rtl:rotate-180" />}
                   <button
                     type="button"
                     onClick={() => onSelectNode(crumb.id, true)}
+                    dir="auto"
                     className="hover:text-[var(--ink-primary)] hover:underline truncate max-w-[140px]"
                   >
                     {crumb.label}
@@ -331,6 +332,7 @@ export function NodeInspector({
             <input
               type="text"
               autoFocus
+              dir="auto"
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={submitTitle}
@@ -346,7 +348,7 @@ export function NodeInspector({
             />
           ) : (
             <div className="group flex items-start justify-between gap-2">
-              <h2 className="font-[var(--font-display)] text-[19px] font-bold tracking-tight leading-snug text-[var(--ink-primary)]">
+              <h2 dir="auto" className="font-[var(--font-display)] text-[19px] font-bold tracking-tight leading-snug text-[var(--ink-primary)]">
                 {selectedNode.label}
               </h2>
               <button
@@ -433,6 +435,7 @@ export function NodeInspector({
               <input
                 type="text"
                 autoFocus
+                dir="auto"
                 value={newChildLabel}
                 onChange={(e) => setNewChildLabel(e.target.value)}
                 placeholder="New child concept..."
@@ -479,6 +482,7 @@ export function NodeInspector({
             <div className="space-y-2">
               <textarea
                 autoFocus
+                dir="auto"
                 rows={4}
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
@@ -508,7 +512,7 @@ export function NodeInspector({
           ) : selectedNode.notes.length > 0 ? (
             <div className="space-y-2 text-[13.5px] leading-[1.6] text-[var(--ink-secondary)]">
               {selectedNode.notes.map((n, i) => (
-                <p key={i}>
+                <p key={i} dir="auto">
                   <RichText text={n.text} />
                 </p>
               ))}
@@ -547,6 +551,7 @@ export function NodeInspector({
                   >
                     <input
                       type="text"
+                      dir="auto"
                       value={editPropKey}
                       onChange={(e) => setEditPropKey(e.target.value)}
                       placeholder="Field name"
@@ -554,6 +559,7 @@ export function NodeInspector({
                     />
                     <input
                       type="text"
+                      dir="auto"
                       value={editPropVal}
                       onChange={(e) => setEditPropVal(e.target.value)}
                       placeholder="Value"
@@ -581,10 +587,10 @@ export function NodeInspector({
                     className="group py-2.5 flex items-start justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <dt className="text-[11px] font-medium text-[var(--ink-muted)]">
+                      <dt dir="auto" className="text-[11px] font-medium text-[var(--ink-muted)]">
                         {prop.key}
                       </dt>
-                      <dd className="mt-0.5 text-[13px] leading-snug text-[var(--ink-primary)] break-words">
+                      <dd dir="auto" className="mt-0.5 text-[13px] leading-snug text-[var(--ink-primary)] break-words">
                         <RichText text={prop.value} />
                       </dd>
                     </div>
@@ -628,6 +634,7 @@ export function NodeInspector({
               <input
                 type="text"
                 autoFocus
+                dir="auto"
                 value={newPropKey}
                 onChange={(e) => setNewPropKey(e.target.value)}
                 placeholder="Field name (e.g., Key Papers)"
@@ -635,6 +642,7 @@ export function NodeInspector({
               />
               <input
                 type="text"
+                dir="auto"
                 value={newPropVal}
                 onChange={(e) => setNewPropVal(e.target.value)}
                 placeholder="Value"
@@ -685,7 +693,7 @@ export function NodeInspector({
                     key={c.id}
                     type="button"
                     onClick={() => onSelectNode(c.id, true)}
-                    className="w-full text-left px-3 py-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/70 hover:bg-[var(--surface-subtle)] hover:border-[var(--border-strong)] transition-colors group"
+                    className="w-full text-start px-3 py-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/70 hover:bg-[var(--surface-subtle)] hover:border-[var(--border-strong)] transition-colors group"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -694,33 +702,33 @@ export function NodeInspector({
                           style={{ backgroundColor: dotColor }}
                           aria-hidden="true"
                         />
-                        <span className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
+                        <span dir="auto" className="text-[13px] font-semibold text-[var(--ink-primary)] truncate">
                           {c.label}
                         </span>
                       </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform shrink-0 rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
                     </div>
 
                     {group.kind === 'single-value' && (
-                      <p className="mt-1 pl-3.5 text-xs text-[var(--ink-secondary)] leading-snug">
+                      <p dir="auto" className="mt-1 ps-3.5 text-xs text-[var(--ink-secondary)] leading-snug">
                         {group.summaryValues[0]}
                       </p>
                     )}
 
                     {group.kind === 'list' && (
-                      <p className="mt-1 pl-3.5 text-xs text-[var(--ink-secondary)] leading-snug line-clamp-2">
+                      <p dir="auto" className="mt-1 ps-3.5 text-xs text-[var(--ink-secondary)] leading-snug line-clamp-2">
                         {group.summaryValues.join(' · ')}
                       </p>
                     )}
 
                     {group.kind === 'branch' && c.children.length > 0 && (
-                      <p className="mt-1 pl-3.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                      <p className="mt-1 ps-3.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
                         {c.children.length} sub-branches · {c.descendantCount} items
                       </p>
                     )}
 
                     {c.children.length === 0 && c.notes.length > 0 && (
-                      <p className="mt-1 pl-3.5 text-xs text-[var(--ink-muted)] line-clamp-2">
+                      <p dir="auto" className="mt-1 ps-3.5 text-xs text-[var(--ink-muted)] line-clamp-2">
                         {c.notes[0].text}
                       </p>
                     )}

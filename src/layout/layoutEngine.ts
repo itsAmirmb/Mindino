@@ -274,7 +274,6 @@ function layoutMindMap(
   let leftHeight = 0;
 
   if (rootBox.children.length <= 2) {
-    // Keep very small maps neatly on the right or split 1/1
     if (rootBox.children.length === 1) {
       rightChildren.push(rootBox.children[0]);
     } else {

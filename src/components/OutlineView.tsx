@@ -57,7 +57,7 @@ export function OutlineView({
                 className="p-0.5 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
                 {isCollapsed ? (
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
                 ) : (
                   <ChevronDown className="w-3.5 h-3.5" />
                 )}
@@ -75,10 +75,11 @@ export function OutlineView({
             type="button"
             onClick={() => onSelectNode(node.id)}
             onDoubleClick={() => onOpenSidebar?.(node.id)}
-            className="flex-1 min-w-0 text-left"
+            className="flex-1 min-w-0 text-start"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span
+                dir="auto"
                 className={`truncate ${
                   depth === 0
                     ? 'font-[var(--font-display)] text-lg font-bold text-[var(--ink-primary)]'
@@ -102,7 +103,7 @@ export function OutlineView({
             </div>
 
             {node.notes.length > 0 && (
-              <p className="mt-0.5 text-xs text-[var(--ink-muted)] leading-relaxed line-clamp-2">
+              <p dir="auto" className="mt-0.5 text-xs text-[var(--ink-muted)] leading-relaxed line-clamp-2">
                 {node.notes[0].text}
               </p>
             )}
@@ -110,7 +111,7 @@ export function OutlineView({
             {node.properties.length > 0 && depth <= 2 && (
               <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-[var(--ink-secondary)]">
                 {node.properties.slice(0, 3).map((p) => (
-                  <span key={p.line} className="truncate max-w-full">
+                  <span key={p.line} dir="auto" className="truncate max-w-full">
                     <span className="text-[var(--ink-muted)]">{p.key}:</span> {p.value}
                   </span>
                 ))}
@@ -120,7 +121,7 @@ export function OutlineView({
         </div>
 
         {hasChildren && !isCollapsed && (
-          <ul className="ml-5 pl-3 border-l border-[var(--border-hairline)] space-y-0.5 mt-0.5">
+          <ul className="ms-5 ps-3 border-s border-[var(--border-hairline)] space-y-0.5 mt-0.5">
             {node.children.map((child) => renderBranch(child, depth + 1))}
           </ul>
         )}
@@ -136,11 +137,11 @@ export function OutlineView({
       <div className="max-w-3xl mx-auto">
         <div className="mb-6 pb-4 border-b border-[var(--border-hairline)] flex items-baseline justify-between gap-4">
           <div>
-            <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
+            <h1 dir="auto" className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
               {parsed.root.label}
             </h1>
             {parsed.root.notes.length > 0 && (
-              <p className="mt-1.5 text-sm text-[var(--ink-secondary)] leading-relaxed max-w-2xl">
+              <p dir="auto" className="mt-1.5 text-sm text-[var(--ink-secondary)] leading-relaxed max-w-2xl">
                 {parsed.root.notes[0].text}
               </p>
             )}

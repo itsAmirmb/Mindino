@@ -115,6 +115,7 @@ export function SearchModal({
               }
             }}
             placeholder="Search nodes, notes, properties, or papers..."
+            dir="auto"
             className="flex-1 bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] outline-none"
           />
           <button
@@ -145,7 +146,7 @@ export function SearchModal({
                     onSelectResult(node.id);
                     onClose();
                   }}
-                  className={`w-full px-4 py-2.5 text-left flex items-start gap-2.5 transition-colors ${
+                  className={`w-full px-4 py-2.5 text-start flex items-start gap-2.5 transition-colors ${
                     idx === activeIdx ? 'bg-[var(--surface-subtle)]' : ''
                   }`}
                 >
@@ -158,15 +159,15 @@ export function SearchModal({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium text-[var(--ink-primary)] truncate">
+                      <span dir="auto" className="text-sm font-medium text-[var(--ink-primary)] truncate">
                         {node.label}
                       </span>
-                      <span className="text-[11px] text-[var(--ink-muted)] shrink-0 truncate max-w-[160px]">
+                      <span dir="auto" className="text-[11px] text-[var(--ink-muted)] shrink-0 truncate max-w-[160px]">
                         {parent ? parent.label : 'Root'}
                       </span>
                     </div>
                     {snippet && (
-                      <p className="mt-0.5 text-xs text-[var(--ink-muted)] truncate">
+                      <p dir="auto" className="mt-0.5 text-xs text-[var(--ink-muted)] truncate">
                         {snippet}
                       </p>
                     )}
@@ -299,7 +300,7 @@ export function LibraryModal({
                     onSelectDocument(doc.id);
                     onClose();
                   }}
-                  className="text-left flex-1"
+                  className="text-start flex-1"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
                     <span>{doc.category}</span>
@@ -309,10 +310,10 @@ export function LibraryModal({
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-1 font-[var(--font-display)] text-sm font-semibold text-[var(--ink-primary)]">
+                  <h3 dir="auto" className="mt-1 font-[var(--font-display)] text-sm font-semibold text-[var(--ink-primary)]">
                     {doc.title}
                   </h3>
-                  <p className="mt-1 text-xs text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
+                  <p dir="auto" className="mt-1 text-xs text-[var(--ink-secondary)] leading-relaxed line-clamp-2">
                     {doc.description}
                   </p>
                 </button>
@@ -475,7 +476,7 @@ export function SyntaxGuideModal({
                   )}
                 </div>
               </div>
-              <pre className="p-3 rounded-lg bg-[var(--surface-canvas)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--ink-primary)] overflow-x-auto leading-relaxed">
+              <pre dir="ltr" className="p-3 rounded-lg bg-[var(--surface-canvas)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--ink-primary)] text-left overflow-x-auto leading-relaxed">
                 {s.code}
               </pre>
             </div>
@@ -487,15 +488,15 @@ export function SyntaxGuideModal({
             </h3>
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-xs text-[var(--ink-secondary)]">
               <span>Search nodes</span>
-              <span className="font-mono text-right text-[var(--ink-muted)]">Cmd/Ctrl + K or /</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Cmd/Ctrl + K or /</span>
               <span>Fit diagram to view</span>
-              <span className="font-mono text-right text-[var(--ink-muted)]">F</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">F</span>
               <span>Expand / collapse selected</span>
-              <span className="font-mono text-right text-[var(--ink-muted)]">Space</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Space</span>
               <span>Navigate hierarchy</span>
-              <span className="font-mono text-right text-[var(--ink-muted)]">Arrow keys</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Arrow keys</span>
               <span>Exit branch focus</span>
-              <span className="font-mono text-right text-[var(--ink-muted)]">Esc</span>
+              <span dir="ltr" className="font-mono text-end text-[var(--ink-muted)]">Esc</span>
             </div>
           </div>
         </div>
@@ -565,7 +566,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Close about dialog"
-              className="p-1.5 -mr-1 -mt-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+              className="p-1.5 -me-1 -mt-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

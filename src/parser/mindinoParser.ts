@@ -6,12 +6,12 @@ import {
 } from '../types/diagram';
 
 const URL_REGEX = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s)]+)/g;
-const TAG_REGEX = /(?:^|\s)#([a-zA-Z0-9_-]{2,})/g;
+const TAG_REGEX = /(?:^|\s)#([\p{L}\p{N}_-]{2,})/gu;
 
 function slugify(value: string): string {
   const cleaned = value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 42);
   return cleaned || 'node';
@@ -140,7 +140,7 @@ function extractLinks(text: string): Array<{ label: string; url: string }> {
   return links;
 }
 
-const TAG_LINE_REGEX = /^#[a-zA-Z0-9_-]+(\s+#[a-zA-Z0-9_-]+)*$/;
+const TAG_LINE_REGEX = /^#[\p{L}\p{N}_-]+(\s+#[\p{L}\p{N}_-]+)*$/u;
 
 /**
  * Recognizes both native Mindino metadata directives (`>`, `@`, `#tags`)

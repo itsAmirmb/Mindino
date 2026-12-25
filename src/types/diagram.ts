@@ -11,6 +11,12 @@ export type LayoutMode = 'mindmap' | 'tree' | 'topdown' | 'outline';
 
 export type ThemeMode = 'light' | 'dark';
 
+const RTL_SCRIPT_REGEX = /[\u0590-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFC]/;
+
+export function hasRtlScript(text: string): boolean {
+  return RTL_SCRIPT_REGEX.test(text);
+}
+
 export interface NodeProperty {
   key: string;
   value: string;

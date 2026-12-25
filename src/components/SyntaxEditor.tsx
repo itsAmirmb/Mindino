@@ -77,7 +77,7 @@ function renderHighlightedLine(line: string, index: number) {
   }
 
   // Tag line (#tag)
-  if (/^#[a-zA-Z0-9_-]+(\s+#[a-zA-Z0-9_-]+)*$/.test(body)) {
+  if (/^#[\p{L}\p{N}_-]+(\s+#[\p{L}\p{N}_-]+)*$/u.test(body)) {
     return (
       <span key={index}>
         {leading}
@@ -115,7 +115,7 @@ function renderHighlightedLine(line: string, index: number) {
   }
 
   // Inline tags at end of plain node
-  const tagIdx = body.search(/\s+#[a-zA-Z0-9_-]+/);
+  const tagIdx = body.search(/\s+#[\p{L}\p{N}_-]+/u);
   if (tagIdx !== -1) {
     return (
       <span key={index}>
@@ -256,7 +256,7 @@ export function SyntaxEditor({
   return (
     <aside
       aria-label="Diagram syntax editor"
-      className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-r border-[var(--border-hairline)] overflow-hidden"
+      className="h-full w-full flex flex-col bg-[var(--surface-panel)] border-e border-[var(--border-hairline)] overflow-hidden"
     >
       {/* Editor Header */}
       <div className="h-11 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)]">
@@ -299,8 +299,8 @@ export function SyntaxEditor({
         </div>
       </div>
 
-      {/* Editor Body */}
-      <div className="relative flex-1 min-h-0 flex overflow-hidden">
+      {/* Editor Body (kept strictly LTR so Mermaid indentation & caret align accurately in RTL UI) */}
+      <div dir="ltr" className="relative flex-1 min-h-0 flex overflow-hidden">
         {/* Line number gutter */}
         <div
           ref={gutterRef}
@@ -388,7 +388,7 @@ export function SyntaxEditor({
               }`}
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>
+              <span dir="auto">
                 <strong className="tabular-nums font-semibold">Line {d.line}:</strong>{' '}
                 {d.message}
               </span>

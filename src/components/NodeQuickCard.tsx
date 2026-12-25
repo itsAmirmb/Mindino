@@ -154,17 +154,17 @@ export function NodeQuickCard({
               style={{ backgroundColor: dotColor }}
               aria-hidden="true"
             />
-            <span className="truncate">
+            <span dir="auto" className="truncate">
               {node.isRoot ? 'Root topic' : parent ? parent.label : `Level ${node.depth}`}
             </span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums shrink-0">Level {node.depth}</span>
           </div>
-          <h3 className="mt-1 font-[var(--font-display)] text-[15.5px] font-bold tracking-tight leading-snug text-[var(--ink-primary)] break-words">
+          <h3 dir="auto" className="mt-1 font-[var(--font-display)] text-[15.5px] font-bold tracking-tight leading-snug text-[var(--ink-primary)] break-words">
             {node.label}
           </h3>
         </div>
-        <div className="flex items-center gap-0.5 -mr-1 -mt-0.5 shrink-0">
+        <div className="flex items-center gap-0.5 -me-1 -mt-0.5 shrink-0">
           <button
             type="button"
             onClick={onNavigateBack}
@@ -173,7 +173,7 @@ export function NodeQuickCard({
             title="Back (previous node)"
             className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
           <button
             type="button"
@@ -183,7 +183,7 @@ export function NodeQuickCard({
             title="Forward (next node)"
             className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
           <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5" aria-hidden="true" />
           <button
@@ -206,7 +206,7 @@ export function NodeQuickCard({
         {node.notes.length > 0 && (
           <div>
             <p className="text-[11px] font-medium text-[var(--ink-muted)] mb-1">Overview</p>
-            <p className="text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
+            <p dir="auto" className="text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
               <QuickRichText text={node.notes[0].text} />
             </p>
           </div>
@@ -219,10 +219,10 @@ export function NodeQuickCard({
             <dl className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
               {node.properties.slice(0, 5).map((prop) => (
                 <div key={prop.line} className="py-1.5">
-                  <dt className="text-[11px] font-medium text-[var(--ink-muted)]">
+                  <dt dir="auto" className="text-[11px] font-medium text-[var(--ink-muted)]">
                     {prop.key}
                   </dt>
-                  <dd className="text-[12.5px] text-[var(--ink-primary)] leading-snug break-words">
+                  <dd dir="auto" className="text-[12.5px] text-[var(--ink-primary)] leading-snug break-words">
                     <QuickRichText text={prop.value} />
                   </dd>
                 </div>
@@ -253,19 +253,19 @@ export function NodeQuickCard({
                   key={g.node.id}
                   type="button"
                   onClick={() => onSelectChild(g.node.id)}
-                  className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[var(--surface-subtle)] transition-colors flex items-start justify-between gap-2 group"
+                  className="w-full text-start px-2.5 py-2 rounded-md hover:bg-[var(--surface-subtle)] transition-colors flex items-start justify-between gap-2 group"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-semibold text-[var(--ink-primary)] truncate">
+                    <span dir="auto" className="block text-[12.5px] font-semibold text-[var(--ink-primary)] truncate">
                       {g.node.label}
                     </span>
                     {g.kind === 'single-value' && (
-                      <span className="block text-[11.5px] text-[var(--ink-secondary)] leading-snug line-clamp-2">
+                      <span dir="auto" className="block text-[11.5px] text-[var(--ink-secondary)] leading-snug line-clamp-2">
                         {g.summaryValues[0]}
                       </span>
                     )}
                     {g.kind === 'list' && (
-                      <span className="block text-[11.5px] text-[var(--ink-secondary)] leading-snug truncate">
+                      <span dir="auto" className="block text-[11.5px] text-[var(--ink-secondary)] leading-snug truncate">
                         {g.summaryValues.join(' · ')}
                       </span>
                     )}
@@ -275,7 +275,7 @@ export function NodeQuickCard({
                       </span>
                     )}
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 mt-0.5 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 mt-0.5 transition-transform rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
                 </button>
               ))}
               {childGroups.length > 5 && (
@@ -295,7 +295,7 @@ export function NodeQuickCard({
         )}
 
         {node.tags.length > 0 && (
-          <p className="text-[11px] text-[var(--ink-muted)] pt-0.5">
+          <p dir="auto" className="text-[11px] text-[var(--ink-muted)] pt-0.5">
             {node.tags.map((t) => `#${t}`).join('  ')}
           </p>
         )}
@@ -309,7 +309,7 @@ export function NodeQuickCard({
             onClick={onOpenSidebar}
             className="flex-1 min-w-[128px] min-h-[36px] sm:min-h-[32px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
           >
-            <PanelRightOpen className="w-3.5 h-3.5" />
+            <PanelRightOpen className="w-3.5 h-3.5 rtl:scale-x-[-1]" />
             <span>Open sidebar</span>
           </button>
 

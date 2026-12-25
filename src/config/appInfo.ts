@@ -19,6 +19,29 @@ export interface ReleaseEntry {
 
 export const RELEASE_HISTORY: ReleaseEntry[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-25',
+    summary:
+      'Automatic RTL text support with crisp Persian/Arabic typography, Unicode tags, BiDi SVG export, and a cleaner About dialog.',
+    sections: [
+      {
+        label: 'Added',
+        items: [
+          'Automatic dir="auto" text rendering across nodes, cards, inspector fields, outline items, search, and diagram titles.',
+          'Vazirmatn font fallback for harmonious Persian/Arabic and Latin typography.',
+          'Unicode support for RTL #tags, node slugs, and BiDi SVG exports.',
+        ],
+      },
+      {
+        label: 'Changed',
+        items: [
+          'Streamlined the About dialog for production by removing internal versioning notes.',
+          'Kept syntax editor, zoom controls, and canvas coordinates strictly LTR so mixed text never shifts layout.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-25',
     summary:
@@ -116,7 +139,7 @@ export const APP_INFO = {
   changelogUrl: `${safeGithubUrl}/blob/main/CHANGELOG.md`,
   releasesUrl: `${safeGithubUrl}/releases`,
   highlights: [
-    'Mermaid-compatible syntax with rich notes, @Key: Value fields, and tags',
+    'Automatic RTL text support with Vazirmatn typography and Unicode #tags',
     'Quick-look overview card with Back and Forward exploration history',
     'Four synchronized views: Mind Map, Tree, Hierarchy, and Outline',
     'Lossless SVG, 2x PNG, Mermaid (.mmd), and AST (.json) export & import',

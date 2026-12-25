@@ -152,6 +152,7 @@ export function TopBar({
                   }
                 }}
                 aria-label="Diagram title"
+                dir="auto"
                 className="text-sm font-medium px-2 py-1 rounded-md border border-blue-500 bg-[var(--surface-panel)] text-[var(--ink-primary)] outline-none w-36 sm:w-52 max-w-[260px]"
               />
             ) : (
@@ -159,6 +160,7 @@ export function TopBar({
                 type="button"
                 onClick={() => setEditingTitle(true)}
                 title="Click to rename diagram"
+                dir="auto"
                 className="text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] px-1.5 sm:px-2 py-1 rounded-md transition-colors truncate max-w-[116px] sm:max-w-[190px] lg:max-w-[260px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {title}
@@ -283,7 +285,7 @@ export function TopBar({
           {exportOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-60 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-lg py-1.5 z-50"
+              className="absolute end-0 mt-2 w-60 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)] shadow-lg py-1.5 z-50"
             >
               <button
                 type="button"
@@ -292,7 +294,7 @@ export function TopBar({
                   setExportOpen(false);
                   onExportSvg();
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
               >
                 <Share2 className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Download SVG vector</span>
@@ -304,7 +306,7 @@ export function TopBar({
                   setExportOpen(false);
                   onExportPng();
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
               >
                 <ImageIcon className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Download PNG (2x)</span>
@@ -317,7 +319,7 @@ export function TopBar({
                   setExportOpen(false);
                   onExportMermaid(false);
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Plain Mermaid (.mmd)</span>
@@ -329,7 +331,7 @@ export function TopBar({
                   setExportOpen(false);
                   onExportMermaid(true);
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Mermaid + details (.mmd)</span>
@@ -341,7 +343,7 @@ export function TopBar({
                   setExportOpen(false);
                   onExportJson();
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center gap-2.5"
               >
                 <FileJson className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 <span>Structured AST (.json)</span>
@@ -354,7 +356,7 @@ export function TopBar({
                   setExportOpen(false);
                   onOpenAbout();
                 }}
-                className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-between gap-2"
+                className="w-full px-3 py-2 text-start text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] flex items-center justify-between gap-2"
               >
                 <span className="flex items-center gap-2.5">
                   <Info className="w-3.5 h-3.5 text-[var(--ink-muted)]" />

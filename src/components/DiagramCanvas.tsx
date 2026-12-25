@@ -267,8 +267,9 @@ export function DiagramCanvas({
         </div>
       )}
 
-      {/* Transformed World Layer */}
+      {/* Transformed World Layer (kept strictly LTR so translate3d & SVG edge coordinates never drift in RTL UI) */}
       <div
+        dir="ltr"
         className={`absolute top-0 left-0 origin-top-left ${
           smoothTransition ? 'transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''
         }`}
@@ -418,6 +419,7 @@ export function DiagramCanvas({
                     />
                   )}
                   <span
+                    dir="auto"
                     className={`leading-[1.3] break-words ${
                       isRoot
                         ? 'text-[14.5px] font-bold tracking-tight text-white font-[var(--font-display)]'
@@ -484,23 +486,24 @@ export function DiagramCanvas({
         })}
       </div>
 
-      {/* Top-Left: Subtree focus breadcrumb (only shown when focused into a branch) */}
+      {/* Top-Start: Subtree focus breadcrumb (only shown when focused into a branch) */}
       {focusedRootId && focusBreadcrumbs.length > 0 && (
         <div
           data-canvas-ui="true"
-          className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-xs max-w-[calc(100%-24px)] overflow-x-auto"
+          className="absolute top-3 start-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-xs max-w-[calc(100%-24px)] overflow-x-auto"
         >
           <Focus className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           {focusBreadcrumbs.map((crumb, idx) => (
             <div key={crumb.id} className="flex items-center gap-1.5 shrink-0">
               {idx > 0 && (
-                <ChevronRight className="w-3 h-3 text-[var(--ink-muted)] shrink-0" />
+                <ChevronRight className="w-3 h-3 text-[var(--ink-muted)] shrink-0 rtl:rotate-180" />
               )}
               <button
                 type="button"
                 onClick={() =>
                   crumb.isRoot ? onFocusBranch(null) : onFocusBranch(crumb.id)
                 }
+                dir="auto"
                 className={`text-xs whitespace-nowrap transition-colors ${
                   idx === focusBreadcrumbs.length - 1
                     ? 'font-semibold text-[var(--ink-primary)]'
@@ -514,7 +517,7 @@ export function DiagramCanvas({
           <button
             type="button"
             onClick={() => onFocusBranch(null)}
-            className="ml-1 p-0.5 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+            className="ms-1 p-0.5 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
             title="Exit branch focus (Esc)"
             aria-label="Exit branch focus"
           >
@@ -523,11 +526,11 @@ export function DiagramCanvas({
         </div>
       )}
 
-      {/* Top-Left subtle summary when not focused */}
+      {/* Top-Start subtle summary when not focused */}
       {!focusedRootId && layout.nodes.length > 0 && (
         <div
           data-canvas-ui="true"
-          className="absolute top-3 left-3 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--surface-panel)]/85 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
+          className="absolute top-3 start-3 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--surface-panel)]/85 backdrop-blur-xs border border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)] tabular-nums pointer-events-none"
         >
           <span>{layout.nodes.length} shown</span>
           <span aria-hidden="true">·</span>
@@ -570,10 +573,11 @@ export function DiagramCanvas({
         />
       )}
 
-      {/* Bottom Floating Controls (always visible on desktop and mobile) */}
+      {/* Bottom Floating Controls (always visible on desktop and mobile; kept LTR internally for - / 100% / + convention) */}
       <div
         data-canvas-ui="true"
-        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 sm:left-3 sm:translate-x-0 z-20 flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl sm:rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/96 backdrop-blur-md shadow-md max-w-[calc(100%-16px)] overflow-x-auto"
+        dir="ltr"
+        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-3 rtl:sm:left-auto rtl:sm:right-3 z-20 flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl sm:rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/96 backdrop-blur-md shadow-md max-w-[calc(100%-16px)] overflow-x-auto"
       >
         <button
           type="button"
@@ -652,13 +656,13 @@ export function DiagramCanvas({
         </button>
       </div>
 
-      {/* Bottom-Right Minimap */}
+      {/* Bottom-End Minimap (SVG coordinate mapping kept LTR) */}
       <div
         data-canvas-ui="true"
-        className="absolute bottom-3 right-3 hidden sm:flex flex-col items-end gap-1.5"
+        className="absolute bottom-3 end-3 hidden sm:flex flex-col items-end gap-1.5"
       >
         {showMinimap && minimapData && (
-          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm p-1.5 overflow-hidden">
+          <div dir="ltr" className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm p-1.5 overflow-hidden">
             <svg
               width={minimapData.mapW}
               height={minimapData.mapH}

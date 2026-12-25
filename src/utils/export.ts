@@ -3,6 +3,7 @@ import {
   ParsedDiagram,
   ThemeMode,
   getBranchPalette,
+  hasRtlScript,
 } from '../types/diagram';
 import { exportToMermaidSyntax } from '../parser/mindinoParser';
 
@@ -86,14 +87,14 @@ export function buildStandaloneSvg(
       const startTextY = pn.y - totalTextH / 2 + lineHeight * 0.72;
 
       const textEls = pn.lines
-        .map(
-          (line, i) =>
-            `<text x="${pn.x.toFixed(1)}" y="${(startTextY + i * lineHeight).toFixed(1)}" text-anchor="middle" font-family="Plus Jakarta Sans, DM Sans, system-ui, sans-serif" font-size="${fontSize}" font-weight="${fontWeight}" fill="${textFill}">${escapeXml(line)}</text>`
-        )
+        .map((line, i) => {
+          const isLineRtl = hasRtlScript(line);
+          return `<text x="${pn.x.toFixed(1)}" y="${(startTextY + i * lineHeight).toFixed(1)}" text-anchor="middle" direction="${isLineRtl ? 'rtl' : 'ltr'}" unicode-bidi="plaintext" font-family="Plus Jakarta Sans, DM Sans, Vazirmatn, system-ui, sans-serif" font-size="${fontSize}" font-weight="${fontWeight}" fill="${textFill}">${escapeXml(line)}</text>`;
+        })
         .join('\n    ');
 
       const collapsedHint = pn.isCollapsed
-        ? `<text x="${pn.x.toFixed(1)}" y="${(y + pn.height + 14).toFixed(1)}" text-anchor="middle" font-family="DM Sans, system-ui, sans-serif" font-size="10.5" fill="${mutedInk}">+${pn.hiddenChildCount} hidden</text>`
+        ? `<text x="${pn.x.toFixed(1)}" y="${(y + pn.height + 14).toFixed(1)}" text-anchor="middle" font-family="DM Sans, Vazirmatn, system-ui, sans-serif" font-size="10.5" fill="${mutedInk}">+${pn.hiddenChildCount} hidden</text>`
         : '';
 
       return `<g>
