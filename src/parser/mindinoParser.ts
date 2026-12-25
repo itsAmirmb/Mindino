@@ -140,6 +140,43 @@ function extractLinks(text: string): Array<{ label: string; url: string }> {
   return links;
 }
 
+const TAG_LINE_REGEX = /^#[a-zA-Z0-9_-]+(\s+#[a-zA-Z0-9_-]+)*$/;
+
+/**
+ * Recognizes both native Mindino metadata directives (`>`, `@`, `#tags`)
+ * and Mermaid-safe commented directives (`%% >`, `%% @`, `%% #tags`).
+ * Ordinary `%%` comments return null and are skipped cleanly.
+ */
+function unwrapMetaDirective(
+  trimmed: string
+): { directive: string; isCommentedMeta: boolean } | null {
+  let candidate = trimmed;
+  let isCommentedMeta = false;
+
+  if (candidate.startsWith('%%')) {
+    const rest = candidate.slice(2).trimStart();
+    if (
+      rest.startsWith('>') ||
+      rest.startsWith('@') ||
+      TAG_LINE_REGEX.test(rest)
+    ) {
+      candidate = rest;
+      isCommentedMeta = true;
+    } else {
+      return null;
+    }
+  }
+
+  if (
+    candidate.startsWith('>') ||
+    candidate.startsWith('@') ||
+    TAG_LINE_REGEX.test(candidate)
+  ) {
+    return { directive: candidate, isCommentedMeta };
+  }
+  return null;
+}
+
 /**
  * Strips optional markdown code fence (```mermaid ... ```) gracefully
  * so users pasting straight from docs or notebooks get instant results.
@@ -148,6 +185,45 @@ function preprocessLines(rawText: string): { lines: string[]; lineOffset: number
   const normalized = rawText.replace(/\r\n/g, '\n');
   const rawLines = normalized.split('\n');
   return { lines: rawLines, lineOffset: 0 };
+}
+
+/**
+ * Cleans imported .mmd/.txt/.md content:
+ * - Extracts content inside ```mermaid ... ``` fence if present
+ * - Unwraps Mermaid-safe metadata comments (`%% >`, `%% @`, `%% #tag`) back
+ *   into crisp Mindino editor directives without altering ordinary comments
+ */
+export function normalizeImportedMermaid(rawText: string): string {
+  const normalized = rawText.replace(/\r\n/g, '\n').replace(/^\uFEFF/, '');
+  const rawLines = normalized.split('\n');
+
+  // If the file wraps a ```mermaid ... ``` block, extract that block cleanly
+  const fenceStart = rawLines.findIndex((l) => /^```mermaid\b/i.test(l.trim()));
+  let targetLines = rawLines;
+  if (fenceStart !== -1) {
+    const fenceEnd = rawLines.findIndex(
+      (l, idx) => idx > fenceStart && l.trim().startsWith('```')
+    );
+    targetLines =
+      fenceEnd !== -1
+        ? rawLines.slice(fenceStart + 1, fenceEnd)
+        : rawLines.slice(fenceStart + 1);
+  }
+
+  return targetLines
+    .map((rawLine) => {
+      const leadingLen = rawLine.search(/\S/);
+      if (leadingLen === -1) return '';
+      const leading = rawLine.slice(0, leadingLen);
+      const trimmed = rawLine.slice(leadingLen).trimEnd();
+      const meta = unwrapMetaDirective(trimmed);
+      if (meta && meta.isCommentedMeta) {
+        return `${leading}${meta.directive}`;
+      }
+      return `${leading}${trimmed}`;
+    })
+    .join('\n')
+    .trimEnd();
 }
 
 export function parseMindino(source: string): ParsedDiagram {
@@ -187,8 +263,12 @@ export function parseMindino(source: string): ParsedDiagram {
       continue;
     }
 
-    // Comments (Mermaid %% style)
-    if (trimmed.startsWith('%%')) continue;
+    // Check for native or Mermaid-commented metadata directives first
+    const indent = getIndentWidth(rawLine);
+    const meta = unwrapMetaDirective(trimmed);
+
+    // Ordinary Mermaid %% comments (not metadata directives)
+    if (!meta && trimmed.startsWith('%%')) continue;
 
     // Mindmap header declaration
     if (!seenContent && /^mindmap\b/i.test(trimmed)) {
@@ -198,68 +278,67 @@ export function parseMindino(source: string): ParsedDiagram {
       continue;
     }
 
-    // Note attachment: `> note text` attaches to current deepest node at/above this indent
-    const indent = getIndentWidth(rawLine);
-    if (trimmed.startsWith('>')) {
+    if (meta) {
+      const directive = meta.directive;
       const target = findAttachmentTarget(stack, indent);
-      const noteText = trimmed.slice(1).trim();
-      if (!target) {
-        diagnostics.push({
-          line: lineNum,
-          severity: 'warning',
-          message: 'Note line has no parent node above it.',
-        });
-        continue;
-      }
-      if (noteText) {
-        target.notes.push({ text: noteText, line: lineNum });
-        const noteLinks = extractLinks(noteText);
-        if (noteLinks.length > 0) target.links.push(...noteLinks);
-      }
-      continue;
-    }
 
-    // Property attachment: `@Key: Value` attaches structured metadata to parent node
-    if (trimmed.startsWith('@')) {
-      const target = findAttachmentTarget(stack, indent);
-      if (!target) {
-        diagnostics.push({
-          line: lineNum,
-          severity: 'warning',
-          message: 'Property line has no parent node above it.',
-        });
+      // Note attachment: `> note text` or `%% > note text`
+      if (directive.startsWith('>')) {
+        const noteText = directive.slice(1).trim();
+        if (!target) {
+          diagnostics.push({
+            line: lineNum,
+            severity: 'warning',
+            message: 'Note line has no parent node above it.',
+          });
+          continue;
+        }
+        if (noteText) {
+          target.notes.push({ text: noteText, line: lineNum });
+          const noteLinks = extractLinks(noteText);
+          if (noteLinks.length > 0) target.links.push(...noteLinks);
+        }
         continue;
       }
-      const colonIdx = trimmed.indexOf(':');
-      if (colonIdx === -1) {
-        diagnostics.push({
-          line: lineNum,
-          severity: 'warning',
-          message: 'Expected "@Key: Value" format with a colon.',
-        });
-        continue;
-      }
-      const key = trimmed.slice(1, colonIdx).trim();
-      const value = trimmed.slice(colonIdx + 1).trim();
-      if (!key) {
-        diagnostics.push({
-          line: lineNum,
-          severity: 'warning',
-          message: 'Property key cannot be empty.',
-        });
-        continue;
-      }
-      target.properties.push({ key, value, line: lineNum });
-      const propLinks = extractLinks(value);
-      if (propLinks.length > 0) target.links.push(...propLinks);
-      continue;
-    }
 
-    // Standalone tag directive line: `#tag1 #tag2`
-    if (/^#[a-zA-Z0-9_-]+(\s+#[a-zA-Z0-9_-]+)*$/.test(trimmed)) {
-      const target = findAttachmentTarget(stack, indent);
-      if (target) {
-        const lineTags = trimmed
+      // Property attachment: `@Key: Value` or `%% @Key: Value`
+      if (directive.startsWith('@')) {
+        if (!target) {
+          diagnostics.push({
+            line: lineNum,
+            severity: 'warning',
+            message: 'Property line has no parent node above it.',
+          });
+          continue;
+        }
+        const colonIdx = directive.indexOf(':');
+        if (colonIdx === -1) {
+          diagnostics.push({
+            line: lineNum,
+            severity: 'warning',
+            message: 'Expected "@Key: Value" format with a colon.',
+          });
+          continue;
+        }
+        const key = directive.slice(1, colonIdx).trim();
+        const value = directive.slice(colonIdx + 1).trim();
+        if (!key) {
+          diagnostics.push({
+            line: lineNum,
+            severity: 'warning',
+            message: 'Property key cannot be empty.',
+          });
+          continue;
+        }
+        target.properties.push({ key, value, line: lineNum });
+        const propLinks = extractLinks(value);
+        if (propLinks.length > 0) target.links.push(...propLinks);
+        continue;
+      }
+
+      // Standalone tag directive line: `#tag1 #tag2` or `%% #tag1 #tag2`
+      if (TAG_LINE_REGEX.test(directive) && target) {
+        const lineTags = directive
           .split(/\s+/)
           .map((t) => t.replace(/^#/, '').trim())
           .filter(Boolean);
@@ -399,7 +478,7 @@ function findNodeMetadataEndLine(lines: string[], node: DiagramNode): number {
     if (!trimmed) continue;
     const indent = getIndentWidth(raw);
     if (indent <= node.indent) break;
-    if (trimmed.startsWith('@') || trimmed.startsWith('>') || trimmed.startsWith('#')) {
+    if (unwrapMetaDirective(trimmed)) {
       lastLineIdx = i;
     } else {
       break;
@@ -551,24 +630,30 @@ export function formatMindinoSource(source: string): string {
       }
       continue;
     }
-    if (/^mindmap\b/i.test(trimmed) || trimmed.startsWith('```') || trimmed.startsWith('%%')) {
+    if (/^mindmap\b/i.test(trimmed) || trimmed.startsWith('```')) {
       out.push(trimmed);
       indentLevels.length = 0;
       continue;
     }
 
     const width = getIndentWidth(raw);
-    const isMeta = trimmed.startsWith('@') || trimmed.startsWith('>') || /^#[a-zA-Z0-9_-]+/.test(trimmed);
+    const meta = unwrapMetaDirective(trimmed);
 
-    if (indentLevels.length === 0) {
-      indentLevels.push(width);
-      out.push(`  ${trimmed}`);
+    if (trimmed.startsWith('%%') && !meta) {
+      // Preserve ordinary comments without resetting the active node indentation stack
+      out.push(`${' '.repeat(width)}${trimmed}`);
       continue;
     }
 
-    if (isMeta) {
-      // Keep metadata indented 1 level deeper than current active node
-      out.push(`${' '.repeat(indentLevels.length * 2 + 2)}${trimmed}`);
+    if (indentLevels.length === 0) {
+      indentLevels.push(width);
+      out.push(`  ${meta ? meta.directive : trimmed}`);
+      continue;
+    }
+
+    if (meta) {
+      // Keep metadata cleanly indented 1 level deeper than current active node
+      out.push(`${' '.repeat(indentLevels.length * 2 + 2)}${meta.directive}`);
       continue;
     }
 
@@ -587,12 +672,17 @@ export function formatMindinoSource(source: string): string {
 }
 
 /**
- * Exports pure Mermaid mindmap syntax (strips Mindino @property / > note extensions
- * or converts them cleanly into sub-nodes if requested).
+ * Exports Mermaid-compliant mindmap syntax.
+ * - When `includeDetails` is false: pure Mermaid hierarchy + shapes only.
+ * - When `includeDetails` is true: encodes Mindino notes (`>`), structured
+ *   properties (`@Key: Value`), and `#tags` as standard Mermaid `%%` comment
+ *   directives. External Mermaid renderers ignore `%%` lines cleanly, while
+ *   Mindino restores every detail losslessly without turning metadata into
+ *   child blocks.
  */
 export function exportToMermaidSyntax(
   parsed: ParsedDiagram,
-  includeDetailsAsChildren: boolean
+  includeDetails: boolean
 ): string {
   if (!parsed.root) return 'mindmap\n  root((Untitled))';
   const out: string[] = ['mindmap'];
@@ -602,12 +692,18 @@ export function exportToMermaidSyntax(
     const token = formatNodeWithShape(node.label, node.shape, node.isRoot);
     out.push(`${indent}${token}`);
 
-    if (includeDetailsAsChildren) {
-      for (const prop of node.properties) {
-        out.push(`${indent}  ${prop.key}`);
-        if (prop.value) {
-          out.push(`${indent}    ${prop.value}`);
+    if (includeDetails) {
+      const metaIndent = `${indent}  `;
+      for (const note of node.notes) {
+        if (note.text.trim()) {
+          out.push(`${metaIndent}%% > ${note.text.trim()}`);
         }
+      }
+      for (const prop of node.properties) {
+        out.push(`${metaIndent}%% @${prop.key.trim()}: ${prop.value.trim()}`);
+      }
+      if (node.tags.length > 0) {
+        out.push(`${metaIndent}%% ${node.tags.map((t) => `#${t}`).join(' ')}`);
       }
     }
     for (const child of node.children) {
@@ -616,7 +712,7 @@ export function exportToMermaidSyntax(
   };
 
   writeNode(parsed.root, 0);
-  return out.join('\n');
+  return out.join('\n') + '\n';
 }
 
 /**

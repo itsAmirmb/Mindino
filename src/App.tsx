@@ -12,8 +12,10 @@ import {
   deleteLineInSource,
   deleteNodeSubtreeInSource,
   formatMindinoSource,
+  formatNodeWithShape,
   getAncestorIds,
   getDefaultCollapsedIds,
+  normalizeImportedMermaid,
   parseMindino,
   updateNodeLabelInSource,
   updatePropertyInSource,
@@ -281,23 +283,40 @@ export default function App() {
         const text = await file.text();
         let source = text;
         let title = file.name.replace(/\.(mmd|txt|md|json)$/i, '') || 'Imported Diagram';
+        let importedLayout: LayoutMode = 'mindmap';
 
         if (file.name.toLowerCase().endsWith('.json')) {
           const json = JSON.parse(text);
           if (json?.title) title = String(json.title);
+          if (
+            json?.defaultLayout === 'mindmap' ||
+            json?.defaultLayout === 'tree' ||
+            json?.defaultLayout === 'topdown' ||
+            json?.defaultLayout === 'outline'
+          ) {
+            importedLayout = json.defaultLayout;
+          }
           if (typeof json?.source === 'string') {
-            source = json.source;
+            source = normalizeImportedMermaid(json.source);
           } else if (json?.root?.label) {
             const rebuild = (node: DiagramNode, depth: number): string => {
               const indent = '  '.repeat(depth + 1);
-              const lines = [
-                `${indent}${depth === 0 ? `root((${node.label}))` : node.label}`,
-              ];
+              const token = formatNodeWithShape(
+                String(node.label),
+                node.shape ?? (depth === 0 ? 'circle' : 'default'),
+                depth === 0
+              );
+              const lines = [`${indent}${token}`];
               for (const n of node.notes ?? []) {
-                lines.push(`${indent}  > ${n.text}`);
+                if (n?.text) lines.push(`${indent}  > ${String(n.text).trim()}`);
               }
               for (const p of node.properties ?? []) {
-                lines.push(`${indent}  @${p.key}: ${p.value}`);
+                if (p?.key) {
+                  lines.push(`${indent}  @${String(p.key).trim()}: ${String(p.value ?? '').trim()}`);
+                }
+              }
+              if (Array.isArray(node.tags) && node.tags.length > 0) {
+                lines.push(`${indent}  ${node.tags.map((t) => `#${String(t).trim()}`).join(' ')}`);
               }
               for (const c of node.children ?? []) {
                 lines.push(rebuild(c, depth + 1));
@@ -306,6 +325,10 @@ export default function App() {
             };
             source = `mindmap\n${rebuild(json.root, 0)}`;
           }
+        } else {
+          // Unwrap Mermaid-safe `%% >`, `%% @Key: Value`, and `%% #tag` lines cleanly
+          // so node details stay attached as metadata instead of turning into child blocks.
+          source = normalizeImportedMermaid(text);
         }
 
         const id = `doc-${Date.now()}`;
@@ -315,14 +338,16 @@ export default function App() {
           category: 'Imported',
           description: `Imported from ${file.name}`,
           source,
-          defaultLayout: 'mindmap',
+          defaultLayout: importedLayout,
           defaultExpandDepth: 2,
           updatedAt: Date.now(),
         };
         const importedParsed = parseMindino(source);
         setDocuments((prev) => [imported, ...prev]);
         setActiveDocId(id);
+        setLayoutMode(importedLayout);
         setFocusedRootId(null);
+        setQuickCardOpen(false);
         setCollapsedIds(getDefaultCollapsedIds(importedParsed, 2));
         setSelectedNodeId(importedParsed.root?.id ?? null);
         setFitRequestKey((k) => k + 1);
@@ -664,9 +689,9 @@ export default function App() {
   );
 
   const handleExportJson = useCallback(() => {
-    exportDiagramJson(parsed, activeDoc.title);
+    exportDiagramJson(parsed, activeDoc.title, activeDoc.source, layoutMode);
     notify('Exported structured AST (.json)');
-  }, [parsed, activeDoc.title, notify]);
+  }, [parsed, activeDoc.title, activeDoc.source, layoutMode, notify]);
 
   return (
     <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">

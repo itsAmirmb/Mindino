@@ -190,12 +190,19 @@ export function exportDiagramMermaid(parsed: ParsedDiagram, title: string, inclu
   triggerDownload(text, slugFilename(title, 'mmd'), 'text/plain;charset=utf-8');
 }
 
-export function exportDiagramJson(parsed: ParsedDiagram, title: string) {
+export function exportDiagramJson(
+  parsed: ParsedDiagram,
+  title: string,
+  source?: string,
+  defaultLayout?: string
+) {
   const payload = {
     title,
     exportedAt: new Date().toISOString(),
     format: 'mindino-ast-v1',
+    defaultLayout,
     totalNodes: parsed.totalNodes,
+    source: source ?? parsed.lines.join('\n'),
     root: parsed.root,
   };
   triggerDownload(
