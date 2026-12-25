@@ -324,14 +324,14 @@ export function NodeQuickCard({
     </>
   );
 
-  // Mobile bottom sheet
+  // Mobile bottom sheet positioned cleanly above the always-visible zoom/expand bar
   if (isCompactViewport) {
     return (
       <div
         data-canvas-ui="true"
         role="dialog"
         aria-label={`Overview for ${node.label}`}
-        className="absolute inset-x-2 bottom-2 z-30 max-h-[58vh] flex flex-col rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)]/98 backdrop-blur-md shadow-2xl overflow-hidden"
+        className="absolute inset-x-2 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[50vh] flex flex-col rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-panel)]/98 backdrop-blur-md shadow-2xl overflow-hidden"
       >
         {cardInner}
       </div>

@@ -558,19 +558,17 @@ export function DiagramCanvas({
         />
       )}
 
-      {/* Bottom-Left Floating Controls (hidden on mobile while bottom sheet is covering it) */}
+      {/* Bottom Floating Controls (always visible on desktop and mobile) */}
       <div
         data-canvas-ui="true"
-        className={`absolute bottom-3 left-3 flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-xs shadow-sm max-w-[calc(100%-24px)] overflow-x-auto ${
-          quickCardOpen && !showInspector ? 'hidden sm:flex' : 'flex'
-        }`}
+        className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 sm:left-3 sm:translate-x-0 z-20 flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl sm:rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-panel)]/96 backdrop-blur-md shadow-md max-w-[calc(100%-16px)] overflow-x-auto"
       >
         <button
           type="button"
           onClick={() => zoomBy(1 / 1.2)}
           aria-label="Zoom out"
           title="Zoom out"
-          className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="p-2 sm:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
@@ -578,7 +576,7 @@ export function DiagramCanvas({
           type="button"
           onClick={resetZoom}
           title="Reset zoom to 100%"
-          className="px-1.5 py-1 rounded-md text-[11px] font-medium tabular-nums text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] min-w-[44px] text-center"
+          className="px-1.5 py-1.5 sm:py-1 rounded-md text-[11px] font-medium tabular-nums text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] min-w-[42px] text-center whitespace-nowrap shrink-0"
         >
           {Math.round(transform.scale * 100)}%
         </button>
@@ -587,30 +585,30 @@ export function DiagramCanvas({
           onClick={() => zoomBy(1.2)}
           aria-label="Zoom in"
           title="Zoom in"
-          className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="p-2 sm:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
 
-        <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5" aria-hidden="true" />
+        <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5 shrink-0" aria-hidden="true" />
 
         <button
           type="button"
           onClick={() => fitToBounds(layout.bounds, true)}
           title="Fit diagram to view (F)"
           aria-label="Fit diagram to view"
-          className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="p-2 sm:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
 
-        <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5" aria-hidden="true" />
+        <span className="h-4 w-px bg-[var(--border-hairline)] mx-0.5 shrink-0" aria-hidden="true" />
 
         <button
           type="button"
           onClick={() => onExpandToDepth(1)}
           title="Show top-level branches (Level 1)"
-          className="px-1.5 py-1 rounded-md text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="px-2 sm:px-1.5 py-1.5 sm:py-1 rounded-md text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0"
         >
           L1
         </button>
@@ -618,7 +616,7 @@ export function DiagramCanvas({
           type="button"
           onClick={() => onExpandToDepth(2)}
           title="Show two levels (Level 2)"
-          className="px-1.5 py-1 rounded-md text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="px-2 sm:px-1.5 py-1.5 sm:py-1 rounded-md text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors whitespace-nowrap shrink-0"
         >
           L2
         </button>
@@ -627,7 +625,7 @@ export function DiagramCanvas({
           onClick={onExpandAll}
           title="Expand all nodes"
           aria-label="Expand all nodes"
-          className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="p-2 sm:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
         >
           <ChevronsUpDown className="w-3.5 h-3.5" />
         </button>
@@ -636,7 +634,7 @@ export function DiagramCanvas({
           onClick={onCollapseOverview}
           title="Collapse to overview"
           aria-label="Collapse to overview"
-          className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors"
+          className="p-2 sm:p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
         >
           <ChevronsDownUp className="w-3.5 h-3.5" />
         </button>

@@ -669,7 +669,7 @@ export default function App() {
   }, [parsed, activeDoc.title, notify]);
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
+    <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
       <TopBar
         title={activeDoc.title}
         onRenameTitle={handleRenameDocument}
