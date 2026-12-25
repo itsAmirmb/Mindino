@@ -1,0 +1,6 @@
+{
+  "name": "Mindino",
+  "description": "Interactive node-based diagramming and knowledge exploration app combining Mermaid-inspired syntax with progressive disclosure and structured node inspection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
